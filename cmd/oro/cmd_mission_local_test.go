@@ -54,3 +54,14 @@ func TestMissionPrivateOutput(t *testing.T) {
 		t.Fatal("private probe in CLI response")
 	}
 }
+
+func TestMissionAuthorScope(t *testing.T) {
+	out, _, err := executeCommand("build", "--help")
+	if err != nil || !strings.Contains(out, "--generate-main") || !strings.Contains(out, "Claude") {
+		t.Fatalf("missing model disclosure: %s %v", out, err)
+	}
+	_, _, err = executeCommand("build", "objective", "--generate-main", "--candidate", strings.Repeat("a", 40), "--base", strings.Repeat("b", 40), "--checks", "case", "--context", "ctx", "--image", "image")
+	if err == nil || !strings.Contains(err.Error(), "choose exactly one") {
+		t.Fatalf("mixed source modes: %v", err)
+	}
+}

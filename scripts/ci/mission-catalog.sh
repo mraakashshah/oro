@@ -36,6 +36,22 @@ exercise() (
 	git add .
 	git commit -qm base
 	base=$(git rev-parse HEAD)
+	if [[ $variant == live ]]; then
+		test "$(shasum -a 256 main.go | cut -d' ' -f1)" = 9e6a1489b734ecfc629549c766ebae01100330dd477f228afd675b25947f763c
+		proposal=$(oro build 'Make catalog list --format json emit [] instead of null for an empty catalog. Preserve all nonempty results, table output and errors.' --base "$base" --generate-main --checks "$fixture/checks.json" --context "$ORO_MISSION_TEST_CONTEXT" --image "$ORO_MISSION_TEST_IMAGE")
+		id=$(jq -er '.id' <<<"$proposal")
+		digest=$(jq -er '.digest' <<<"$proposal")
+		oro mission approve "$id" --revision 1 --digest "$digest" | jq -e '.state=="approved"' >/dev/null
+		oro mission run "$id" | jq -e '
+			.state=="reviewed_local" and .generated.author=="claude-sonnet-5-5"
+			and .generated.reviewer=="claude-opus-5-5" and .generated.commit==.candidate_evidence.commit
+			and (.candidate_evidence.results|length)==4 and .failures==[]
+			or error("Live mission did not pass: \(.state) \(.blocker)")'
+		test "$(git rev-parse HEAD)" = "$base"
+		test -z "$(git status --porcelain)"
+		echo 'Live model patch independently tested and reviewed, original checkout unchanged'
+		return
+	fi
 	git apply "$fixture/$variant.patch"
 	git commit -qam "$variant"
 	candidate=$(git rev-parse HEAD)
@@ -74,3 +90,5 @@ exercise() (
 
 exercise correct awaiting_review
 exercise always-empty refuted
+
+if [[ ${ORO_MISSION_LIVE:-} == 1 ]]; then exercise live reviewed_local; fi

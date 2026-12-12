@@ -51,6 +51,12 @@ func (l Local) start(ctx context.Context, s Snapshot, action string) (Snapshot, 
 			return Snapshot{}, err
 		}
 	}
+	if !base && s.Plan.Route != nil && s.Generated == nil {
+		s, err = l.generate(ctx, s)
+		if err != nil || s.State != "validating" {
+			return s, err
+		}
+	}
 	return l.observe(ctx, s, base)
 }
 

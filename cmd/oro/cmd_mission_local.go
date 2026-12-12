@@ -65,11 +65,19 @@ func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
 func newBuildCmd() *cobra.Command {
 	var p app.Plan
 	var file string
+	var generate bool
 	cmd := &cobra.Command{
 		Use: "build OBJECTIVE", Short: "Reproduce a Go CLI issue before checking a proposed commit", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			oid := regexp.MustCompile("^[0-9a-f]{40}([0-9a-f]{24})?$")
-			if !oid.MatchString(p.Base) || !oid.MatchString(p.Candidate) || p.Image == "" || p.Context == "" || file == "" {
+			if generate == (p.Candidate != "") {
+				return errors.New("choose exactly one of --generate-main or --candidate")
+			}
+			if generate {
+				r := app.OrdinaryRoute()
+				p.Route = &r
+			}
+			if !oid.MatchString(p.Base) || (!generate && !oid.MatchString(p.Candidate)) || p.Image == "" || p.Context == "" || file == "" {
 				return errors.New("supply --base and --candidate full commit IDs, --checks, --context and --image")
 			}
 			data, err := readReplayCase(file)
@@ -90,6 +98,7 @@ func newBuildCmd() *cobra.Command {
 		},
 	}
 	f := cmd.Flags()
+	f.BoolVar(&generate, "generate-main", false, "After approval, send objective and main.go to Claude for ordinary Go CLI fixes and independent review")
 	f.StringVar(&p.Base, "base", "", "Full base commit ID")
 	f.StringVar(&p.Candidate, "candidate", "", "Full proposed commit ID")
 	f.StringVar(&p.Context, "context", "", "Trusted local Docker context")

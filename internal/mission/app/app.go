@@ -11,34 +11,37 @@ import (
 	"strings"
 
 	"oro/internal/mission/check"
+	"oro/internal/mission/policy"
 	"oro/internal/mission/runner"
 	"oro/internal/mission/store"
 )
 
 // Plan pins both inputs and the environment before requesting approval.
 type Plan struct {
-	Objective string      `json:"objective"`
-	Base      string      `json:"base"`
-	Candidate string      `json:"candidate"`
-	Image     string      `json:"image"`
-	Context   string      `json:"context"`
-	Suite     check.Suite `json:"suite"`
+	Route     *policy.Route `json:"route,omitempty"`
+	Objective string        `json:"objective"`
+	Base      string        `json:"base"`
+	Candidate string        `json:"candidate"`
+	Image     string        `json:"image"`
+	Context   string        `json:"context"`
+	Suite     check.Suite   `json:"suite"`
 }
 
 // Snapshot includes the original proposal and the latest independent results.
 type Snapshot struct {
-	Version  int             `json:"version"`
-	ID       string          `json:"id"`
-	Seq      int64           `json:"seq"`
-	Revision int             `json:"revision"`
-	State    string          `json:"state"`
-	Repo     string          `json:"repository"`
-	Digest   string          `json:"digest"`
-	Plan     Plan            `json:"plan"`
-	Before   check.Evidence  `json:"baseline"`
-	After    *check.Evidence `json:"candidate_evidence,omitempty"`
-	Failures []string        `json:"failures"`
-	Blocker  string          `json:"blocker,omitempty"`
+	Generated *Generated      `json:"generated,omitempty"`
+	Version   int             `json:"version"`
+	ID        string          `json:"id"`
+	Seq       int64           `json:"seq"`
+	Revision  int             `json:"revision"`
+	State     string          `json:"state"`
+	Repo      string          `json:"repository"`
+	Digest    string          `json:"digest"`
+	Plan      Plan            `json:"plan"`
+	Before    check.Evidence  `json:"baseline"`
+	After     *check.Evidence `json:"candidate_evidence,omitempty"`
+	Failures  []string        `json:"failures"`
+	Blocker   string          `json:"blocker,omitempty"`
 }
 
 type executor interface {
@@ -81,7 +84,7 @@ func (l Local) save(ctx context.Context, s Snapshot) (Snapshot, error) {
 
 // Propose reproduces the reported behavior before the candidate can run.
 func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
-	if strings.TrimSpace(p.Objective) == "" || p.Candidate == "" || p.Base == p.Candidate || len(p.Suite.Checks) == 0 {
+	if strings.TrimSpace(p.Objective) == "" || (p.Candidate == "") == (p.Route == nil) || p.Base == p.Candidate || len(p.Suite.Checks) == 0 {
 		return Snapshot{}, errors.New("supply an objective, distinct commits and checks")
 	}
 	var id [16]byte
@@ -98,15 +101,18 @@ func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
 
 func (l Local) observe(ctx context.Context, s Snapshot, base bool) (Snapshot, error) {
 	d := l.sandbox(s)
-	oid := s.Plan.Candidate
+	repo, oid := l.Repo, s.Plan.Candidate
+	if s.Generated != nil {
+		repo, oid = s.Generated.Directory, s.Generated.Commit
+	}
 	if base {
 		oid = s.Plan.Base
 	}
 	stage := "sandbox build"
-	art, err := d.Build(ctx, l.Repo, oid)
+	art, err := d.Build(ctx, repo, oid)
 	if err == nil && !base {
 		stage = "repository tests"
-		err = d.Test(ctx, l.Repo, oid)
+		err = d.Test(ctx, repo, oid)
 	}
 	var e check.Evidence
 	if err == nil {
@@ -140,6 +146,9 @@ func (l Local) observe(ctx context.Context, s Snapshot, base bool) (Snapshot, er
 	}
 	if len(e.Failures) > 0 {
 		s.State = "refuted"
+	}
+	if s.State == "awaiting_review" && s.Generated != nil {
+		return l.review(ctx, s)
 	}
 	return l.save(context.WithoutCancel(ctx), s)
 }
