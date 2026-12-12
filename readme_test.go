@@ -12,28 +12,27 @@ func TestREADMEContainsReferencesSection(t *testing.T) {
 		t.Fatalf("Failed to read README.md: %v", err)
 	}
 
-	readmeText := string(content)
-
-	// Check for References section header
-	if !strings.Contains(readmeText, "## References") {
-		t.Error("README.md missing ## References section")
+	_, references, found := strings.Cut(string(content), "\n## References\n")
+	if !found {
+		t.Fatal("README.md missing ## References section")
 	}
+	references, _, _ = strings.Cut(references, "\n## ")
 
-	// Check for required links
 	requiredLinks := map[string]string{
-		"Cursor - pstack":              "https://github.com/cursor/plugins/tree/main/pstack",
-		"Continuous Claude v3":         "github.com/parcadei/Continuous-Claude-v3",
-		"Obra - Superpowers":           "github.com/obra/superpowers",
-		"Teresa Torres - Context Rot":  "https://www.producttalk.org/context-rot/",
-		"Every's Compound Engineering": "every.to/guides/compound-engineering",
+		"Garry Tan - gstack":             "https://github.com/garrytan/gstack",
+		"Cursor - pstack":                "https://github.com/cursor/plugins/tree/main/pstack",
+		"Teresa Torres - Context Rot":    "https://www.producttalk.org/context-rot/",
+		"Every's Compound Engineering":   "https://every.to/guides/compound-engineering",
+		"Continuous Claude v3":           "https://github.com/parcadei/Continuous-Claude-v3",
+		"Continuous Claude V4.7":         "https://github.com/parcadei/ContinuousClaudeV4.7",
+		"Obra - Superpowers":             "https://github.com/obra/superpowers",
+		"mikeyobrien/ralph-orchestrator": "https://github.com/mikeyobrien/ralph-orchestrator",
+		"snarktank/ralph":                "https://github.com/snarktank/ralph",
 	}
-
-	for name, expectedURL := range requiredLinks {
-		if !strings.Contains(readmeText, name) {
-			t.Errorf("README.md missing reference to %s", name)
-		}
-		if !strings.Contains(readmeText, expectedURL) {
-			t.Errorf("README.md missing URL for %s (expected to contain: %s)", name, expectedURL)
+	for name, url := range requiredLinks {
+		link := "[" + name + "](" + url + ")"
+		if !strings.Contains(references, link) {
+			t.Errorf("README.md References missing %s", link)
 		}
 	}
 }

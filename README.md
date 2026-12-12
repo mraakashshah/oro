@@ -641,12 +641,14 @@ ANTHROPIC_API_KEY
 
 ## References
 
-Oro builds on foundational work and ideas from the AI coding agent community:
+These projects and guides cover agent workflows, context management, and verification.
 
-- **[Garry Tan - Gstack](https://github.com/garrytan/gstack)** — An open source software factory
-- **[Cursor - pstack](https://github.com/cursor/plugins/tree/main/pstack)** — Agent skills for planning changes, reviewing code across models, and verifying results
-- **[Teresa Torres - Context Rot](https://www.producttalk.org/context-rot/)** — Why AI gets worse the longer you chat
-- **[Every's Compound Engineering](https://every.to/guides/compound-engineering)** — Making each unit of work compound into the next through systematic learning loops
-- **[Continuous Claude v3](https://github.com/parcadei/Continuous-Claude-v3)** — Context management pattern for persistent agent workflows using ledgers
-- **[Continuous Claude V4.7](https://github.com/parcadei/ContinuousClaudeV4.7)** — Updated context-management lineage for continuous Claude workflows
-- **[Obra - Superpowers](https://github.com/obra/superpowers)** — Agent skill framework for building disciplined AI coding workflows
+- **[Garry Tan - gstack](https://github.com/garrytan/gstack)** — Reviews changes, tests them in a browser, and attaches verification evidence to pull requests.
+- **[Cursor - pstack](https://github.com/cursor/plugins/tree/main/pstack)** — Plans changes, compares reviews from multiple models, and verifies the resulting code.
+- **[Obra - Superpowers](https://github.com/obra/superpowers)** — Guides agents through design, implementation planning, test-driven development, and code review.
+- **[mikeyobrien/ralph-orchestrator](https://github.com/mikeyobrien/ralph-orchestrator)** — Coordinates specialized agent roles through events and uses tests, linting, and type checks to reject incomplete work.
+- **[snarktank/ralph](https://github.com/snarktank/ralph)** — Starts a fresh agent each iteration and tracks progress through Git history, `prd.json`, and `progress.txt`.
+- **[Teresa Torres - Context Rot](https://www.producttalk.org/context-rot/)** — Explains how long conversations degrade model performance and when to start a fresh session.
+- **[Every's Compound Engineering](https://every.to/guides/compound-engineering)** — Shows how to turn lessons from implementation and review into reusable guidance for the next change.
+- **[Continuous Claude v3](https://github.com/parcadei/Continuous-Claude-v3)** — Uses hooks, ledgers, and handoffs to preserve task state across Claude Code sessions.
+- **[Continuous Claude V4.7](https://github.com/parcadei/ContinuousClaudeV4.7)** — Combines adaptive agent pipelines with tools for reading and editing code using fewer tokens.
