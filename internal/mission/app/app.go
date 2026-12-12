@@ -29,19 +29,21 @@ type Plan struct {
 
 // Snapshot includes the original proposal and the latest independent results.
 type Snapshot struct {
-	Generated *Generated      `json:"generated,omitempty"`
-	Version   int             `json:"version"`
-	ID        string          `json:"id"`
-	Seq       int64           `json:"seq"`
-	Revision  int             `json:"revision"`
-	State     string          `json:"state"`
-	Repo      string          `json:"repository"`
-	Digest    string          `json:"digest"`
-	Plan      Plan            `json:"plan"`
-	Before    check.Evidence  `json:"baseline"`
-	After     *check.Evidence `json:"candidate_evidence,omitempty"`
-	Failures  []string        `json:"failures"`
-	Blocker   string          `json:"blocker,omitempty"`
+	Prior      string          `json:"prior,omitempty"`
+	Generation int64           `json:"generation,omitempty"`
+	Generated  *Generated      `json:"generated,omitempty"`
+	Version    int             `json:"version"`
+	ID         string          `json:"id"`
+	Seq        int64           `json:"seq"`
+	Revision   int             `json:"revision"`
+	State      string          `json:"state"`
+	Repo       string          `json:"repository"`
+	Digest     string          `json:"digest"`
+	Plan       Plan            `json:"plan"`
+	Before     check.Evidence  `json:"baseline"`
+	After      *check.Evidence `json:"candidate_evidence,omitempty"`
+	Failures   []string        `json:"failures"`
+	Blocker    string          `json:"blocker,omitempty"`
 }
 
 type executor interface {
@@ -103,7 +105,7 @@ func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
 }
 
 func (l Local) observe(ctx context.Context, s Snapshot, base bool) (Snapshot, error) {
-	d := l.sandbox(s)
+	d := fenced{l.sandbox(s), l, s.ID, s.Seq}
 	repo, oid := l.Repo, s.Plan.Candidate
 	if s.Generated != nil {
 		repo, oid = s.Generated.Directory, s.Generated.Commit
@@ -176,7 +178,7 @@ func (s Snapshot) canObserve(action string) bool {
 	case "run":
 		return s.State == "approved"
 	case "resume":
-		return s.State == "blocked" || s.State == "reproducing" || s.State == "validating" || s.State == "implementing" || s.State == "reviewing"
+		return s.State == "paused" || s.State == "blocked" || s.State == "reproducing" || s.State == "validating" || s.State == "implementing" || s.State == "reviewing"
 	case "verify":
 		return s.State == "awaiting_review"
 	default:
@@ -192,6 +194,9 @@ func (l Local) Apply(ctx context.Context, id, action string, revision int, diges
 	}
 	if action == "status" || action == "inspect" {
 		return s, nil
+	}
+	if action == "cancel" || action == "pause" {
+		return l.control(ctx, s, action)
 	}
 	want, err := s.approval()
 	if err != nil {

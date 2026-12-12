@@ -30,6 +30,13 @@ func (l Local) start(ctx context.Context, s Snapshot, action string) (Snapshot, 
 	if current.Seq != s.Seq {
 		return Snapshot{}, errors.New("mission advanced before lock acquisition")
 	}
+	if s.State == "paused" {
+		s.State, s.Prior = s.Prior, ""
+		switch s.State {
+		case "approved", "awaiting_decision", "awaiting_review":
+			return l.save(ctx, s)
+		}
+	}
 	return l.advance(ctx, s, action)
 }
 

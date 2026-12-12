@@ -17,6 +17,8 @@ func newMissionCmd() *cobra.Command {
 		missionAction("run", "Test the approved candidate in isolation"),
 		missionAction("status", "Read the latest local snapshot"),
 		missionAction("inspect", "Inspect the proposal and evidence"),
+		missionAction("pause", "Fence the running mission until explicit resume"),
+		missionAction("cancel", "Fence all future mission work"),
 		missionAction("resume", "Retry a blocked local check"),
 		missionAction("verify", "Recheck the pinned commit"),
 	)
