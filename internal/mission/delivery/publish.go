@@ -73,6 +73,10 @@ func Publish(ctx context.Context, l app.Local, g Grant) (Receipt, error) {
 	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
 		return Receipt{}, fmt.Errorf("mission busy: %w", err)
 	}
+	return publishLocked(ctx, l, g, dir)
+}
+
+func publishLocked(ctx context.Context, l app.Local, g Grant, dir string) (Receipt, error) {
 	s, err := l.Apply(ctx, g.Mission, "status", 0, "")
 	if err != nil {
 		return Receipt{}, fmt.Errorf("mission status: %w", err)
@@ -106,11 +110,15 @@ func Publish(ctx context.Context, l app.Local, g Grant) (Receipt, error) {
 		}
 		return receipt, errors.New("publication cancelled")
 	}
-	return reconcile(ctx, root, g, proof, r, func() error {
+	return reconcile(ctx, root, g, proof, r, publicationFence(ctx, l, g, s, candidate))
+}
+
+func publicationFence(ctx context.Context, l app.Local, g Grant, s app.Snapshot, candidate string) func() error {
+	return func() error {
 		current, err := l.Apply(ctx, g.Mission, "status", 0, "")
 		if err != nil || current.State != "reviewed_local" || current.Seq != s.Seq {
 			return errors.New("mission changed or cancelled")
 		}
 		return verify(ctx, current, g, candidate)
-	})
+	}
 }
