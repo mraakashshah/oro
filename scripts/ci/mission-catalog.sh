@@ -42,11 +42,21 @@ exercise() (
 		id=$(jq -er '.id' <<<"$proposal")
 		digest=$(jq -er '.digest' <<<"$proposal")
 		oro mission approve "$id" --revision 1 --digest "$digest" | jq -e '.state=="approved"' >/dev/null
-		oro mission run "$id" | jq -e '
+		oro mission run "$id" >"$tmp/outcome"
+		oro mission status "$id" >"$tmp/saved"
+		cmp "$tmp/outcome" "$tmp/saved"
+		jq -e '
 			.state=="reviewed_local" and .generated.author=="claude-sonnet-5-5"
 			and .generated.reviewer=="claude-opus-5-5" and .generated.commit==.candidate_evidence.commit
-			and (.candidate_evidence.results|length)==4 and .failures==[]
-			or error("Live mission did not pass: \(.state) \(.blocker)")'
+			and (.generated.author_session|length)>0 and (.generated.review_session|length)>0
+			and .generated.author_session!=.generated.review_session
+			and (.candidate_evidence.results|keys)==["bogus","empty","nonempty","table"] and .failures==[]
+			or error("Live mission did not pass: \(.state) \(.blocker)")' "$tmp/saved" >/dev/null
+		local private
+		private=$(jq -er '.generated.directory' "$tmp/saved")
+		test "$(git -C "$private" rev-parse HEAD)" = "$(jq -er '.candidate_evidence.commit' "$tmp/saved")"
+		test "$(git -C "$private" rev-parse HEAD^)" = "$base"
+		test "$(git -C "$private" diff --name-only HEAD^ HEAD)" = main.go
 		test "$(git rev-parse HEAD)" = "$base"
 		test -z "$(git status --porcelain)"
 		echo 'Live model patch independently tested and reviewed, original checkout unchanged'
