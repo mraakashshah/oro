@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 
 	"oro/internal/mission/policy"
 
@@ -12,7 +13,15 @@ import (
 )
 
 func readReplayCase(path string) ([]byte, error) {
-	f, err := os.OpenFile(path, os.O_RDONLY|unix.O_NONBLOCK|unix.O_NOFOLLOW|unix.O_NOCTTY, 0) // #nosec G304 -- Caller selects the input. Read only a bounded regular file on the opened descriptor.
+	if path == "-" || filepath.Base(path) == "." {
+		return nil, errors.New("case_io: expected local path")
+	}
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, fmt.Errorf("case_io: %w", err)
+	}
+	defer root.Close()
+	f, err := root.OpenFile(filepath.Base(path), os.O_RDONLY|unix.O_NONBLOCK|unix.O_NOFOLLOW|unix.O_NOCTTY, 0)
 	if err != nil {
 		return nil, fmt.Errorf("case_io: %w", err)
 	}

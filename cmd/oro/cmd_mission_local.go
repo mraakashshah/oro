@@ -37,7 +37,17 @@ func localMission() (app.Local, error) {
 	if err != nil {
 		return app.Local{}, err
 	}
-	root := filepath.Join(paths.OroHome, "missions", "v1", computePathHash(repo))
+	root := paths.OroHome
+	for _, component := range []string{"missions", "v1", computePathHash(repo)} {
+		root = filepath.Join(root, component)
+		info, err := os.Lstat(root)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil || !info.IsDir() || info.Mode().Perm()&0o077 != 0 {
+			return app.Local{}, errors.New("expected private mission state directory")
+		}
+	}
 	return app.Local{Repo: repo, Root: root}, nil
 }
 
@@ -45,6 +55,7 @@ func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
 	if err != nil {
 		return err
 	}
+	s.Plan.Suite.Checks = nil
 	if err := json.NewEncoder(cmd.OutOrStdout()).Encode(s); err != nil {
 		return fmt.Errorf("mission response: %w", err)
 	}

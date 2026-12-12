@@ -32,7 +32,6 @@ mutant() {
 		exit 1
 	fi
 
-	# Only accept a failure of the specific binary case with the predicted output.
 	if ! awk -v test="TestMissionReplayBinary/$test" -v symptom="$symptom" '
 		/^=== RUN/ { active = ($3 == test) }
 		active && /exit [01], stdout/ {
