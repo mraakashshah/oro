@@ -10,6 +10,8 @@ import (
 
 	"oro/internal/mission/app"
 	"oro/internal/mission/check"
+	"oro/internal/mission/policy"
+	"oro/internal/mission/wire"
 
 	"github.com/spf13/cobra"
 )
@@ -56,6 +58,7 @@ func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
 		return err
 	}
 	s.Plan.Suite.Checks = nil
+	s.Plan.Cohort = nil
 	if err := json.NewEncoder(cmd.OutOrStdout()).Encode(s); err != nil {
 		return fmt.Errorf("mission response: %w", err)
 	}
@@ -64,20 +67,16 @@ func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
 
 func newBuildCmd() *cobra.Command {
 	var p app.Plan
-	var file string
+	var file, cohort string
 	var generate bool
 	cmd := &cobra.Command{
 		Use: "build OBJECTIVE", Short: "Reproduce a Go CLI issue before checking a proposed commit", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			oid := regexp.MustCompile("^[0-9a-f]{40}([0-9a-f]{24})?$")
-			if generate == (p.Candidate != "") {
-				return errors.New("choose exactly one of --generate-main or --candidate")
+			if err := missionGeneration(&p, generate, cohort); err != nil {
+				return err
 			}
-			if generate {
-				r := app.OrdinaryRoute()
-				p.Route = &r
-			}
-			if !oid.MatchString(p.Base) || (!generate && !oid.MatchString(p.Candidate)) || p.Image == "" || p.Context == "" || file == "" {
+			if !oid.MatchString(p.Base) || (p.Route == nil && !oid.MatchString(p.Candidate)) || p.Image == "" || p.Context == "" || file == "" {
 				return errors.New("supply --base and --candidate full commit IDs, --checks, --context and --image")
 			}
 			data, err := readReplayCase(file)
@@ -98,6 +97,9 @@ func newBuildCmd() *cobra.Command {
 		},
 	}
 	f := cmd.Flags()
+	f.StringSliceVar(&p.Files, "generate-files", nil, "After approval, share and edit only these comma-separated Go paths")
+	f.StringVar(&cohort, "cohort", "", "Frozen owner-reviewed paired route evaluation JSON")
+	f.StringVar(&p.Risk, "risk", "", "Generation risk (ordinary or high). High requires independent families")
 	f.BoolVar(&generate, "generate-main", false, "After approval, send objective and main.go to Claude for ordinary Go CLI fixes and independent review")
 	f.StringVar(&p.Base, "base", "", "Full base commit ID")
 	f.StringVar(&p.Candidate, "candidate", "", "Full proposed commit ID")
@@ -126,4 +128,32 @@ func missionAction(action, short string) *cobra.Command {
 		cmd.Flags().StringVar(&digest, "digest", "", "Reviewed proposal digest")
 	}
 	return cmd
+}
+
+func missionGeneration(p *app.Plan, main bool, cohort string) error {
+	files := len(p.Files) > 0
+	if main && files || (main || files) == (p.Candidate != "") {
+		return errors.New("choose exactly one of --generate-main, --generate-files or --candidate")
+	}
+	if !main && !files {
+		if cohort != "" || p.Risk != "" {
+			return errors.New("model settings require generation")
+		}
+		return nil
+	}
+	p.Route = &policy.Route{}
+	if cohort == "" {
+		return nil
+	}
+	data, err := readReplayCase(cohort)
+	if err != nil {
+		return err
+	}
+	if err := wire.Validate[policy.Cohort](data); err != nil {
+		return fmt.Errorf("invalid cohort: %w", err)
+	}
+	if err := json.Unmarshal(data, &p.Cohort); err != nil {
+		return fmt.Errorf("decode cohort: %w", err)
+	}
+	return nil
 }

@@ -65,3 +65,17 @@ func TestMissionAuthorScope(t *testing.T) {
 		t.Fatalf("mixed source modes: %v", err)
 	}
 }
+
+func TestMissionLiveRouting(t *testing.T) {
+	for _, args := range [][]string{{"build", "--help"}, {"mission", "pause", "--help"}, {"mission", "cancel", "--help"}} {
+		out, _, err := executeCommand(args...)
+		if err != nil || args[0] == "build" && (!strings.Contains(out, "--generate-files") || !strings.Contains(out, "--cohort")) {
+			t.Fatal(out, err)
+		}
+	}
+	for _, args := range [][]string{{"--generate-main", "--generate-files", "main.go"}, {"--generate-main", "--risk", "high"}, {"--generate-files", ""}, {"--candidate", "fix", "--cohort", "private"}} {
+		if _, _, err := executeCommand(append([]string{"build", "fix"}, args...)...); err == nil {
+			t.Fatal(args)
+		}
+	}
+}

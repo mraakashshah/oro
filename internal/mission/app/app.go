@@ -18,13 +18,17 @@ import (
 
 // Plan pins both inputs and the environment before requesting approval.
 type Plan struct {
-	Route     *policy.Route `json:"route,omitempty"`
-	Objective string        `json:"objective"`
-	Base      string        `json:"base"`
-	Candidate string        `json:"candidate"`
-	Image     string        `json:"image"`
-	Context   string        `json:"context"`
-	Suite     check.Suite   `json:"suite"`
+	Files     []string         `json:"files,omitempty"`
+	Risk      string           `json:"risk,omitempty"`
+	Cohort    *policy.Cohort   `json:"cohort,omitempty"`
+	Decision  *policy.Decision `json:"selection,omitempty"`
+	Route     *policy.Route    `json:"route,omitempty"`
+	Objective string           `json:"objective"`
+	Base      string           `json:"base"`
+	Candidate string           `json:"candidate"`
+	Image     string           `json:"image"`
+	Context   string           `json:"context"`
+	Suite     check.Suite      `json:"suite"`
 }
 
 // Snapshot includes the original proposal and the latest independent results.
@@ -91,6 +95,9 @@ func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
 	}
 	if strings.TrimSpace(p.Objective) == "" || (p.Candidate == "") == (p.Route == nil) || p.Base == p.Candidate || len(p.Suite.Checks) == 0 {
 		return Snapshot{}, errors.New("supply an objective, distinct commits and checks")
+	}
+	if err := l.route(ctx, &p); err != nil {
+		return Snapshot{}, err
 	}
 	var id [16]byte
 	if _, err := rand.Read(id[:]); err != nil {
