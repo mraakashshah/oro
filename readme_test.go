@@ -21,6 +21,7 @@ func TestREADMEContainsReferencesSection(t *testing.T) {
 
 	// Check for required links
 	requiredLinks := map[string]string{
+		"Cursor - pstack":              "https://github.com/cursor/plugins/tree/main/pstack",
 		"Continuous Claude v3":         "github.com/parcadei/Continuous-Claude-v3",
 		"Obra - Superpowers":           "github.com/obra/superpowers",
 		"Teresa Torres - Context Rot":  "https://www.producttalk.org/context-rot/",

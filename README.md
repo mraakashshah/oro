@@ -644,6 +644,7 @@ ANTHROPIC_API_KEY
 Oro builds on foundational work and ideas from the AI coding agent community:
 
 - **[Garry Tan - Gstack](https://github.com/garrytan/gstack)** — An open source software factory
+- **[Cursor - pstack](https://github.com/cursor/plugins/tree/main/pstack)** — Agent skills for planning changes, reviewing code across models, and verifying results
 - **[Teresa Torres - Context Rot](https://www.producttalk.org/context-rot/)** — Why AI gets worse the longer you chat
 - **[Every's Compound Engineering](https://every.to/guides/compound-engineering)** — Making each unit of work compound into the next through systematic learning loops
 - **[Continuous Claude v3](https://github.com/parcadei/Continuous-Claude-v3)** — Context management pattern for persistent agent workflows using ledgers
