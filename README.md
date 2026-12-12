@@ -646,6 +646,8 @@ These projects and guides cover agent workflows, context management, and verific
 - **[Garry Tan - gstack](https://github.com/garrytan/gstack)** — Reviews changes, tests them in a browser, and attaches verification evidence to pull requests.
 - **[Cursor - pstack](https://github.com/cursor/plugins/tree/main/pstack)** — Plans changes, compares reviews from multiple models, and verifies the resulting code.
 - **[Obra - Superpowers](https://github.com/obra/superpowers)** — Guides agents through design, implementation planning, test-driven development, and code review.
+- **[Factory AI - Missions](https://docs.factory.com/missions/overview)** — Shows how Droid breaks a project into milestones, coordinates workers, and validates progress.
+- **[mastra-ai/template-factory](https://github.com/mastra-ai/template-factory)** — Provides an open-source server template for taking GitHub issues through planning, implementation, and pull request review.
 - **[mikeyobrien/ralph-orchestrator](https://github.com/mikeyobrien/ralph-orchestrator)** — Coordinates specialized agent roles through events and uses tests, linting, and type checks to reject incomplete work.
 - **[snarktank/ralph](https://github.com/snarktank/ralph)** — Starts a fresh agent each iteration and tracks progress through Git history, `prd.json`, and `progress.txt`.
 - **[Teresa Torres - Context Rot](https://www.producttalk.org/context-rot/)** — Explains how long conversations degrade model performance and when to start a fresh session.

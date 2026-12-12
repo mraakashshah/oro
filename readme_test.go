@@ -27,6 +27,8 @@ func TestREADMEContainsReferencesSection(t *testing.T) {
 		"Continuous Claude V4.7":         "https://github.com/parcadei/ContinuousClaudeV4.7",
 		"Obra - Superpowers":             "https://github.com/obra/superpowers",
 		"mikeyobrien/ralph-orchestrator": "https://github.com/mikeyobrien/ralph-orchestrator",
+		"Factory AI - Missions":          "https://docs.factory.com/missions/overview",
+		"mastra-ai/template-factory":     "https://github.com/mastra-ai/template-factory",
 		"snarktank/ralph":                "https://github.com/snarktank/ralph",
 	}
 	for name, url := range requiredLinks {
