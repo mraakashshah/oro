@@ -86,7 +86,7 @@ func (d Docker) Test(ctx context.Context, repo, commit string) error {
 	if err != nil {
 		return err
 	}
-	r, err := d.invoke(ctx, payload, maxOutput, `go -C src test -json -count=1 .`, nil)
+	r, err := d.invoke(ctx, payload, maxOutput, `go -C src test -json -count=1 ./...`, nil)
 	if err != nil {
 		return err
 	}
@@ -103,6 +103,9 @@ func (d Docker) Test(ctx context.Context, repo, commit string) error {
 		case "pass":
 			passed = passed || event.Test != ""
 		case "fail", "skip":
+			if event.Action == "skip" && event.Test == "" {
+				continue
+			}
 			return fmt.Errorf("repository test %q: %s", event.Test, event.Action)
 		}
 	}

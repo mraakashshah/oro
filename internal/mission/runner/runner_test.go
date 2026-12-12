@@ -180,3 +180,24 @@ func TestRepositoryRequiresPass(t *testing.T) {
 		t.Fatalf("empty suite: %v", err)
 	}
 }
+
+func TestNestedPackage(t *testing.T) {
+	d := dockerLab(t)
+	repo, _ := fixture(t, "")
+	sub := filepath.Join(repo, "internal", "format")
+	if err := os.MkdirAll(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(sub, "format.go"), "package format\n")
+	base := commit(t, repo)
+	if _, err := d.Build(t.Context(), repo, base); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Test(t.Context(), repo, base); err != nil {
+		t.Fatal(err)
+	}
+	write(t, filepath.Join(sub, "format_test.go"), "package format\nimport \"testing\"\nfunc TestRejected(t *testing.T){t.Fatal(\"broken package\")}\n")
+	if err := d.Test(t.Context(), repo, commit(t, repo)); err == nil || !strings.Contains(err.Error(), "broken package") {
+		t.Fatalf("nested failure missed: %v", err)
+	}
+}
