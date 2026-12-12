@@ -30,7 +30,14 @@ func (l Local) start(ctx context.Context, s Snapshot, action string) (Snapshot, 
 	if current.Seq != s.Seq {
 		return Snapshot{}, errors.New("mission advanced before lock acquisition")
 	}
+	return l.advance(ctx, s, action)
+}
+
+func (l Local) advance(ctx context.Context, s Snapshot, action string) (Snapshot, error) {
 	if action == "resume" {
+		if s.State == "implementing" || s.State == "reviewing" {
+			return l.halt(ctx, s, "interrupted "+s.State+" request has an unknown outcome. Inspect retained state and start a new proposal.")
+		}
 		if err := reconcile(ctx, l.sandbox(s), s.ID); err != nil {
 			s.State = "blocked"
 			s.Blocker = err.Error()
@@ -46,13 +53,15 @@ func (l Local) start(ctx context.Context, s Snapshot, action string) (Snapshot, 
 		s.Blocker = ""
 		s.After = nil
 		s.Failures = []string{}
-		s, err = l.save(ctx, s)
+		saved, err := l.save(ctx, s)
+		s = saved
 		if err != nil {
 			return Snapshot{}, err
 		}
 	}
 	if !base && s.Plan.Route != nil && s.Generated == nil {
-		s, err = l.generate(ctx, s)
+		generated, err := l.generate(ctx, s)
+		s = generated
 		if err != nil || s.State != "validating" {
 			return s, err
 		}

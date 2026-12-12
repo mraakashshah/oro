@@ -2,6 +2,7 @@ package provider_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -117,5 +118,13 @@ func TestThinkingProgress(t *testing.T) {
 	got, err := provider.Invoke(t.Context(), sonnet, "hello")
 	if err != nil || got.Text != "READY" {
 		t.Fatalf("progress affected response: %+v %v", got, err)
+	}
+}
+
+func TestReviewEnvelope(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := provider.Invoke(ctx, sonnet, strings.Repeat("x", 2*32768+8192+1024)); !errors.Is(err, context.Canceled) {
+		t.Fatalf("valid review prompt rejected before transport: %v", err)
 	}
 }

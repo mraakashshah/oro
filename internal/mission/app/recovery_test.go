@@ -142,3 +142,14 @@ func TestPartialFailureSurvivesBlock(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestUncertainModelEffect(t *testing.T) {
+	for _, phase := range []string{"implementing", "reviewing"} {
+		d := &observer{}
+		l, id := interrupted(t, d, phase)
+		s, err := l.Apply(t.Context(), id, "resume", 0, "")
+		if err != nil || s.State != "needs_attention" || !strings.Contains(s.Blocker, "new proposal") || d.builds.Load() != 0 {
+			t.Fatalf("%s: %q %q %v", phase, s.State, s.Blocker, err)
+		}
+	}
+}

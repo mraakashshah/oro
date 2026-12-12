@@ -84,6 +84,9 @@ func (l Local) save(ctx context.Context, s Snapshot) (Snapshot, error) {
 
 // Propose reproduces the reported behavior before the candidate can run.
 func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
+	if len(p.Objective) > 8192 {
+		return Snapshot{}, errors.New("objective exceeds 8192 bytes")
+	}
 	if strings.TrimSpace(p.Objective) == "" || (p.Candidate == "") == (p.Route == nil) || p.Base == p.Candidate || len(p.Suite.Checks) == 0 {
 		return Snapshot{}, errors.New("supply an objective, distinct commits and checks")
 	}
@@ -173,7 +176,7 @@ func (s Snapshot) canObserve(action string) bool {
 	case "run":
 		return s.State == "approved"
 	case "resume":
-		return s.State == "blocked" || s.State == "reproducing" || s.State == "validating"
+		return s.State == "blocked" || s.State == "reproducing" || s.State == "validating" || s.State == "implementing" || s.State == "reviewing"
 	case "verify":
 		return s.State == "awaiting_review"
 	default:

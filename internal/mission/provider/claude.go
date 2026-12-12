@@ -1,4 +1,4 @@
-// Package provider runs no-tools model probes for the synthetic mission lab.
+// Package provider runs no-tools model sessions for local missions.
 package provider
 
 import (
@@ -27,14 +27,14 @@ func (t *transcript) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// Invoke submits a synthetic lab prompt with no model tools or MCP servers.
+// Invoke submits a scoped prompt with no model tools or MCP servers.
 // The CLI reports the selected model but does not attest reasoning effort.
 func Invoke(ctx context.Context, model, prompt string) (Receipt, error) {
 	if model != "claude-sonnet-5-5" && model != "claude-opus-5-5" {
-		return Receipt{}, errors.New("unsupported lab model")
+		return Receipt{}, errors.New("unsupported mission model")
 	}
-	if len(prompt) > 64<<10 || strings.TrimSpace(prompt) == "" || !utf8.ValidString(prompt) {
-		return Receipt{}, errors.New("invalid lab prompt")
+	if len(prompt) > 80<<10 || strings.TrimSpace(prompt) == "" || !utf8.ValidString(prompt) {
+		return Receipt{}, errors.New("invalid model prompt")
 	}
 	dir, err := os.MkdirTemp("", "oro-model-*")
 	if err != nil {
