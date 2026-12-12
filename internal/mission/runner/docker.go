@@ -15,7 +15,11 @@ import (
 )
 
 // Docker selects a trusted context and a local, immutable Linux Go image ID.
-type Docker struct{ Context, Image string }
+type Docker struct {
+	Context, Image string
+	mission        string
+	seq            int64
+}
 
 // Artifact binds executable bytes to a pinned source snapshot.
 type Artifact struct {
@@ -133,10 +137,14 @@ func (d Docker) command(ctx context.Context, args ...string) *exec.Cmd {
 func (d Docker) invoke(ctx context.Context, input []byte, limit int, script string, args []string) (r Result, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	flags := []string{"create", "--pull=never", "-i", "--network=none", "--read-only", "--user=65534:65534", "--cap-drop=ALL", "--security-opt=no-new-privileges",
+	flags := []string{"create"}
+	if d.mission != "" {
+		flags = append(flags, "--label", "oro.mission="+d.mission, "--label", fmt.Sprintf("oro.seq=%d", d.seq))
+	}
+	flags = append(flags, "--pull=never", "-i", "--network=none", "--read-only", "--user=65534:65534", "--cap-drop=ALL", "--security-opt=no-new-privileges",
 		"--memory=1g", "--pids-limit=128", "--log-driver=none", "--tmpfs=/tmp:rw,exec,nosuid,nodev,size=768m", "--workdir=/tmp",
 		"-e", "HOME=/tmp", "-e", "LC_ALL=C", "-e", "GOTOOLCHAIN=local", "-e", "CGO_ENABLED=0", "-e", "GOPROXY=off", "--entrypoint=/bin/sh", d.Image,
-		"-ec", "mkdir src; tar -C src -xf -; " + script, "runner"}
+		"-ec", "mkdir src; tar -C src -xf -; "+script, "runner")
 	out, err := d.command(ctx, append(flags, args...)...).Output()
 	if err != nil {
 		return Result{}, fmt.Errorf("create sandbox: %w", err)
