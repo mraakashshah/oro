@@ -143,15 +143,17 @@ def build_decision(hook_input: dict) -> dict | None:
     if label is None:
         return None
 
+    message = (
+        f"BLOCKED: Bash command classified as destructive ({label}). "
+        "Use a safer command or ask the user for explicit destructive-command approval."
+    )
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
+            "permissionDecisionReason": message,
         },
-        "systemMessage": (
-            f"BLOCKED: Bash command classified as destructive ({label}). "
-            "Use a safer command or ask the user for explicit destructive-command approval."
-        ),
+        "systemMessage": message,
     }
 
 
