@@ -46,6 +46,8 @@ Codebase:
   edit       AST-aware file editing operations (replace, after, delete, rename, …)
 
 Workflow:
+  build      Reproduce a Go CLI issue and propose a local fix workflow
+  mission    Replay policy, approve a proposal, or inspect local evidence
   work       Execute a task through the full lifecycle
   evidence   Record assignment-scoped diagnostic evidence
   task       Manage native Oro tasks
