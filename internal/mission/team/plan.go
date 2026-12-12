@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"oro/internal/mission/check"
+	"oro/internal/mission/policy"
 	"oro/internal/mission/wire"
 )
 
@@ -52,15 +53,17 @@ type Option struct {
 
 // Proposal omits test inputs and expected outputs.
 type Proposal struct {
-	State     string     `json:"state"`
-	Digest    string     `json:"digest,omitempty"`
-	Questions []string   `json:"questions,omitempty"`
-	Claims    []string   `json:"claims,omitempty"`
-	Waves     [][]string `json:"waves,omitempty"`
-	Checks    []string   `json:"checks,omitempty"`
-	spec      Spec
-	suite     check.Suite
-	tasks     map[string]Task
+	Routes              map[string]policy.Decision `json:"routes,omitempty"`
+	IntegrationReviewer string                     `json:"integration_reviewer,omitempty"`
+	State               string                     `json:"state"`
+	Digest              string                     `json:"digest,omitempty"`
+	Questions           []string                   `json:"questions,omitempty"`
+	Claims              []string                   `json:"claims,omitempty"`
+	Waves               [][]string                 `json:"waves,omitempty"`
+	Checks              []string                   `json:"checks,omitempty"`
+	spec                Spec
+	suite               check.Suite
+	tasks               map[string]Task
 }
 
 var (
@@ -109,8 +112,15 @@ func Plan(repo string, data []byte) (Proposal, error) {
 	if err := p.acceptance(joint); err != nil {
 		return p, err
 	}
+	if err := p.roles(); err != nil {
+		return p, err
+	}
+	routes, err := json.Marshal(p.Routes)
+	if err != nil {
+		return p, fmt.Errorf("encode team policy: %w", err)
+	}
 	p.State = "awaiting_approval"
-	p.Digest = fmt.Sprintf("%x", sha256.Sum256([]byte("team-v1\x00"+repo+"\x00"+string(data))))
+	p.Digest = fmt.Sprintf("%x", sha256.Sum256([]byte("team-v2\x00"+string(routes)+"\x00"+repo+"\x00"+string(data))))
 	return p, nil
 }
 

@@ -23,6 +23,8 @@ import (
 
 // Report links private child journals without returning the private checks.
 type Report struct {
+	Reviewer        string   `json:"integration_reviewer,omitempty"`
+	ReviewSession   string   `json:"integration_session,omitempty"`
 	Digest          string   `json:"digest"`
 	State           string   `json:"state"`
 	Directory       string   `json:"directory,omitempty"`
@@ -36,12 +38,13 @@ type Report struct {
 
 // Result names a single attempt and the observations made by the sandbox.
 type Result struct {
-	Task     string          `json:"task"`
-	Mission  string          `json:"mission"`
-	State    string          `json:"state"`
-	Failures []string        `json:"failures"`
-	Blocker  string          `json:"blocker,omitempty"`
-	Evidence *check.Evidence `json:"evidence,omitempty"`
+	Authorship *app.Generated  `json:"authorship,omitempty"`
+	Task       string          `json:"task"`
+	Mission    string          `json:"mission"`
+	State      string          `json:"state"`
+	Failures   []string        `json:"failures"`
+	Blocker    string          `json:"blocker,omitempty"`
+	Evidence   *check.Evidence `json:"evidence,omitempty"`
 }
 
 func teamRoot(l app.Local) string { return filepath.Join(l.Root, "teams") }
@@ -168,7 +171,7 @@ func (e *execution) execute(ctx context.Context) error {
 	}
 	e.report.State = result.State
 	e.report.Blocker = result.Blocker
-	return nil
+	return e.review(ctx, joint.Objective)
 }
 
 func (p Proposal) input(base, objective string, checks check.Suite) app.Plan {
@@ -205,7 +208,7 @@ func (p Proposal) work(ctx context.Context, l app.Local, base string, t Task) ou
 	input.Candidate = t.Candidate
 	expected := "awaiting_review"
 	if t.Candidate == "" {
-		route := app.OrdinaryRoute()
+		route := p.Routes[t.ID].Route
 		input.Route = &route
 		input.Files = t.Files
 		expected = "reviewed_local"
@@ -238,7 +241,7 @@ func evaluate(ctx context.Context, l app.Local, id string, input app.Plan) (Resu
 	if s.Generated != nil {
 		repo = s.Generated.Directory
 	}
-	return Result{Task: id, Mission: s.ID, State: s.State, Blocker: s.Blocker, Failures: s.Failures, Evidence: s.After}, repo, nil
+	return Result{Authorship: authorship(s.Generated), Task: id, Mission: s.ID, State: s.State, Blocker: s.Blocker, Failures: s.Failures, Evidence: s.After}, repo, nil
 }
 
 func scope(ctx context.Context, repo, base, head string, files []string) (map[string]string, error) {

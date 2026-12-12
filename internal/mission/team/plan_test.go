@@ -75,3 +75,21 @@ func TestInvalidGraph(t *testing.T) {
 		}
 	}
 }
+
+func TestFreezeTeamRoles(t *testing.T) {
+	s := example()
+	s.Decisions[0].Answer = "space"
+	p, err := team.Plan("repo", encoded(t, s))
+	if err != nil || p.IntegrationReviewer != "claude-opus-5-5" || p.Routes["left"].Route.Author != "claude-sonnet-5-5" {
+		t.Fatal(p, err)
+	}
+	s.Tasks[1].Files = append(s.Tasks[1].Files, "extra.go")
+	if _, err = team.Plan("repo", encoded(t, s)); err == nil {
+		t.Fatal("all available reviewers also contributed")
+	}
+	s.Tasks[1].Candidate = strings.Repeat("a", 40)
+	p, err = team.Plan("repo", encoded(t, s))
+	if err != nil || p.IntegrationReviewer != "" {
+		t.Fatal("unknown author should require external review", p, err)
+	}
+}
