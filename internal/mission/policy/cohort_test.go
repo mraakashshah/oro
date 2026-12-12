@@ -41,3 +41,16 @@ func TestPairedSelection(t *testing.T) {
 		t.Fatal(d, err)
 	}
 }
+
+func TestPairedTieBreak(t *testing.T) {
+	for domain, want := range map[string]string{"single": policy.Sonnet, "multi": policy.Opus} {
+		c := policy.Cohort{Version: policy.Registry, Domain: domain, Harness: "go-cli-v1", Risk: "ordinary"}
+		for i := range 30 {
+			c.Pairs = append(c.Pairs, policy.Pair{Family: fmt.Sprint(i), Sonnet: "pass", Opus: "pass"})
+		}
+		d, err := policy.Choose(domain, "ordinary", &c)
+		if err != nil || d.Basis != "paired" || d.Route.Author != want || d.Sonnet != d.Opus {
+			t.Fatal(d, err)
+		}
+	}
+}
