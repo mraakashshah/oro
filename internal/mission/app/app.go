@@ -18,6 +18,7 @@ import (
 
 // Plan pins both inputs and the environment before requesting approval.
 type Plan struct {
+	Repair    bool             `json:"repair,omitempty"`
 	Files     []string         `json:"files,omitempty"`
 	Risk      string           `json:"risk,omitempty"`
 	Cohort    *policy.Cohort   `json:"cohort,omitempty"`
@@ -33,22 +34,23 @@ type Plan struct {
 
 // Snapshot includes the original proposal and the latest independent results.
 type Snapshot struct {
-	Parent     string          `json:"parent_digest,omitempty"`
-	Prior      string          `json:"prior,omitempty"`
-	Generation int64           `json:"generation,omitempty"`
-	Generated  *Generated      `json:"generated,omitempty"`
-	Version    int             `json:"version"`
-	ID         string          `json:"id"`
-	Seq        int64           `json:"seq"`
-	Revision   int             `json:"revision"`
-	State      string          `json:"state"`
-	Repo       string          `json:"repository"`
-	Digest     string          `json:"digest"`
-	Plan       Plan            `json:"plan"`
-	Before     check.Evidence  `json:"baseline"`
-	After      *check.Evidence `json:"candidate_evidence,omitempty"`
-	Failures   []string        `json:"failures"`
-	Blocker    string          `json:"blocker,omitempty"`
+	FailedAttempt *FailedAttempt  `json:"failed_attempt,omitempty"`
+	Parent        string          `json:"parent_digest,omitempty"`
+	Prior         string          `json:"prior,omitempty"`
+	Generation    int64           `json:"generation,omitempty"`
+	Generated     *Generated      `json:"generated,omitempty"`
+	Version       int             `json:"version"`
+	ID            string          `json:"id"`
+	Seq           int64           `json:"seq"`
+	Revision      int             `json:"revision"`
+	State         string          `json:"state"`
+	Repo          string          `json:"repository"`
+	Digest        string          `json:"digest"`
+	Plan          Plan            `json:"plan"`
+	Before        check.Evidence  `json:"baseline"`
+	After         *check.Evidence `json:"candidate_evidence,omitempty"`
+	Failures      []string        `json:"failures"`
+	Blocker       string          `json:"blocker,omitempty"`
 }
 
 type executor interface {
@@ -97,6 +99,9 @@ func (l Local) save(ctx context.Context, s Snapshot) (Snapshot, error) {
 }
 
 func (l Local) prepare(ctx context.Context, p *Plan) error {
+	if p.Repair && p.Route == nil {
+		return errors.New("repair requires model generation")
+	}
 	if len(p.Objective) > 8192 {
 		return errors.New("objective exceeds 8192 bytes")
 	}
@@ -169,7 +174,7 @@ func (l Local) observe(ctx context.Context, s Snapshot, base bool) (Snapshot, er
 		s.State = "awaiting_review"
 	}
 	if len(e.Failures) > 0 {
-		s.State = "refuted"
+		return l.refuted(ctx, s)
 	}
 	if s.State == "awaiting_review" && s.Generated != nil {
 		return l.review(ctx, s)

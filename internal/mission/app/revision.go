@@ -14,6 +14,9 @@ func (s Snapshot) CandidateDir(root string) string {
 	if s.Revision > 1 {
 		name = fmt.Sprintf("candidate-r%d", s.Revision)
 	}
+	if s.FailedAttempt != nil {
+		name += "-repair"
+	}
 	return filepath.Join(root, s.ID, name)
 }
 
