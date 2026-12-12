@@ -170,3 +170,38 @@ func TestGrant(t *testing.T) {
 		})
 	}
 }
+
+func TestStopDelivery(t *testing.T) {
+	for _, phase := range []string{"pushing", "creating"} {
+		t.Run(phase, func(t *testing.T) {
+			dir := t.TempDir()
+			f := remoteFixture()
+			f.lostPush = phase == "pushing"
+			f.lostPR = phase == "creating"
+			if _, err := f.execute(dir); err == nil {
+				t.Fatal("expected interruption")
+			}
+			root := filepath.Join(dir, "delivery")
+			prs := f.prs
+			if phase == "creating" {
+				f.prs = nil
+				if _, err := stopDelivery(t.Context(), root, f.g, "proof", f); err == nil {
+					t.Fatal("lost draft became absent")
+				}
+				f.prs = prs
+			}
+			for range 2 {
+				r, err := stopDelivery(t.Context(), root, f.g, "proof", f)
+				if err != nil || r.Phase != "stopped" || f.pushes != 1 || f.creates != len(prs) {
+					t.Fatal(r, err)
+				}
+				if len(prs) > 0 && r.URL != prs[0].URL {
+					t.Fatal("URL missing")
+				}
+			}
+			if _, err := stopDelivery(t.Context(), root, f.g, "different", f); err == nil {
+				t.Fatal("changed proof accepted")
+			}
+		})
+	}
+}

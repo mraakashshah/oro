@@ -57,9 +57,16 @@ func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
 	if err != nil {
 		return err
 	}
+	return writeMission(cmd, s, nil)
+}
+
+func writeMission(cmd *cobra.Command, s app.Snapshot, r *app.Publication) error {
 	s.Plan.Suite.Checks = nil
 	s.Plan.Cohort = nil
-	if err := json.NewEncoder(cmd.OutOrStdout()).Encode(s); err != nil {
+	if err := json.NewEncoder(cmd.OutOrStdout()).Encode(struct {
+		app.Snapshot
+		Delivery *app.Publication `json:"delivery,omitempty"`
+	}{s, r}); err != nil {
 		return fmt.Errorf("mission response: %w", err)
 	}
 	return nil
@@ -135,6 +142,13 @@ func missionAction(action, short string) *cobra.Command {
 				return err
 			}
 			s, err := l.Apply(cmd.Context(), args[0], action, revision, digest)
+			if err == nil && (action == "status" || action == "inspect" || action == "cancel") {
+				r, readErr := l.Publication(cmd.Context(), s)
+				if readErr != nil {
+					return fmt.Errorf("read delivery: %w", readErr)
+				}
+				return writeMission(cmd, s, r)
+			}
 			return missionResponse(cmd, s, err)
 		},
 	}

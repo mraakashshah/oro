@@ -213,20 +213,59 @@ func (j *journal) save(ctx context.Context, phase string) error {
 	return nil
 }
 
-func reconcile(ctx context.Context, root string, g Grant, proof string, r remote, fence func() error) (Receipt, error) {
+func openJournal(ctx context.Context, root string, g Grant, proof string) (journal, error) {
 	j := journal{root: root, receipt: Receipt{Grant: g, Proof: proof, Branch: g.branch(), Phase: "new"}}
 	if _, err := os.Lstat(filepath.Join(root, g.Mission)); !errors.Is(err, os.ErrNotExist) {
 		seq, data, err := store.Load(ctx, root, g.Mission)
 		if err != nil {
-			return Receipt{}, fmt.Errorf("read delivery: %w", err)
+			return journal{}, fmt.Errorf("read delivery: %w", err)
 		}
 		var prior Receipt
 		if json.Unmarshal(data, &prior) != nil || !reflect.DeepEqual(g, prior.Grant) || proof != prior.Proof || prior.Branch != g.branch() {
-			return Receipt{}, errors.New("grant or local evidence changed")
+			return journal{}, errors.New("grant or local evidence changed")
 		}
 		j.seq, j.receipt = seq, prior
 	}
-	err := j.advance(ctx, r, fence)
+	return j, nil
+}
+
+func stopDelivery(ctx context.Context, root string, g Grant, proof string, r remote) (Receipt, error) {
+	j, err := openJournal(ctx, root, g, proof)
+	if err != nil {
+		return Receipt{}, err
+	}
+	switch j.receipt.Phase {
+	case "stopped", "awaiting_ci", "delivered":
+		return j.receipt, nil
+	case "pushing", "creating":
+	default:
+		return j.receipt, errors.New("no known publication intent")
+	}
+	if err := confirm(r, g); err != nil {
+		return j.receipt, err
+	}
+	if j.receipt.Phase == "creating" {
+		pulls, err := r.pulls()
+		if err != nil {
+			return j.receipt, err
+		}
+		pr, err := g.identify(pulls, j.receipt.Number)
+		if err != nil {
+			return j.receipt, err
+		}
+		j.receipt.Number, j.receipt.URL = pr.Number, pr.URL
+	}
+	j.receipt.ObservedAt = time.Now().UTC().Format(time.RFC3339Nano)
+	err = j.save(ctx, "stopped")
+	return j.receipt, err
+}
+
+func reconcile(ctx context.Context, root string, g Grant, proof string, r remote, fence func() error) (Receipt, error) {
+	j, err := openJournal(ctx, root, g, proof)
+	if err != nil {
+		return Receipt{}, err
+	}
+	err = j.advance(ctx, r, fence)
 	return j.receipt, err
 }
 

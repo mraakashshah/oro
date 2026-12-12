@@ -77,12 +77,14 @@ func Publish(ctx context.Context, l app.Local, g Grant) (Receipt, error) {
 	if err != nil {
 		return Receipt{}, fmt.Errorf("mission status: %w", err)
 	}
-	if s.Revision != g.Revision || s.Digest != g.Digest || (s.State != "reviewed_local" && s.State != "cancelled") {
+	if s.Revision != g.Revision || s.Digest != g.Digest || (s.State != "reviewed_local" && s.State != "stopping") {
 		return Receipt{}, errors.New("grant requires exact reviewed mission revision")
 	}
 	candidate := s.CandidateDir(l.Root)
-	if err := verify(ctx, s, g, candidate); err != nil {
-		return Receipt{}, err
+	if s.State == "reviewed_local" {
+		if err := verify(ctx, s, g, candidate); err != nil {
+			return Receipt{}, err
+		}
 	}
 	data, err := json.Marshal([]any{s.Plan, s.Before, s.After, s.Generated})
 	if err != nil {
@@ -93,7 +95,18 @@ func Publish(ctx context.Context, l app.Local, g Grant) (Receipt, error) {
 		return Receipt{}, errors.New("dedicated ORO_PUBLISH_TOKEN required")
 	}
 	r := &github{ctx: ctx, grant: g, dir: candidate, token: token, client: &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
-	return reconcile(ctx, filepath.Join(dir, "delivery"), g, fmt.Sprintf("%x", sha256.Sum256(data)), r, func() error {
+	root, proof := filepath.Join(dir, "delivery"), fmt.Sprintf("%x", sha256.Sum256(data))
+	if s.State == "stopping" {
+		receipt, err := stopDelivery(ctx, root, g, proof, r)
+		if err != nil {
+			return receipt, err
+		}
+		if _, err = l.Apply(ctx, s.ID, "cancel", 0, ""); err != nil {
+			return receipt, fmt.Errorf("complete cancellation: %w", err)
+		}
+		return receipt, errors.New("publication cancelled")
+	}
+	return reconcile(ctx, root, g, proof, r, func() error {
 		current, err := l.Apply(ctx, g.Mission, "status", 0, "")
 		if err != nil || current.State != "reviewed_local" || current.Seq != s.Seq {
 			return errors.New("mission changed or cancelled")

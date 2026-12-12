@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"oro/internal/mission/app"
 	"oro/internal/mission/check"
+	"oro/internal/mission/store"
 )
 
 func TestMissionLocalUsage(t *testing.T) {
@@ -99,5 +101,28 @@ func TestMissionRepairUsage(t *testing.T) {
 	}
 	if _, _, err = executeCommand("build", "fix", "--candidate", "external", "--repair"); err == nil || !strings.Contains(err.Error(), "model settings") {
 		t.Fatal(err)
+	}
+}
+
+func TestMissionDeliveryStatus(t *testing.T) {
+	t.Setenv("ORO_HOME", t.TempDir())
+	l, err := localMission()
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := strings.Repeat("1", 32)
+	b, err := json.Marshal(app.Snapshot{Version: 1, Seq: 1, ID: id, Repo: l.Repo, State: "cancelled"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Create(t.Context(), l.Root, id, b); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Create(t.Context(), filepath.Join(l.Root, id, "delivery"), id, []byte(`{"phase":"stopped","url":"https://github.com/test/example/pull/5","secret":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := executeCommand("mission", "status", id)
+	if err != nil || !strings.Contains(out, "https://github.com/test/example/pull/5") || !strings.Contains(out, "stopped") || strings.Contains(out, "secret") {
+		t.Fatal(out, err)
 	}
 }

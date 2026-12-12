@@ -2,10 +2,12 @@ package app_test
 
 import (
 	"context"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 
 	"oro/internal/mission/runner"
+	"oro/internal/mission/store"
 )
 
 type counted struct {
@@ -57,5 +59,35 @@ func TestPauseUnknownModel(t *testing.T) {
 	s, err := l.Apply(t.Context(), id, "resume", 0, "")
 	if err != nil || s.State != "needs_attention" {
 		t.Fatal(s, err)
+	}
+}
+
+func TestStopDuringPublication(t *testing.T) {
+	l, id := interrupted(t, &observer{}, "reviewed_local")
+	ctx := t.Context()
+	root := filepath.Join(l.Root, id, "delivery")
+	if err := store.Create(ctx, root, id, []byte(`{"phase":"creating"}`)); err != nil {
+		t.Fatal(err)
+	}
+	s, err := l.Apply(ctx, id, "cancel", 0, "")
+	if err != nil || s.State != "stopping" {
+		t.Fatalf("%s %v", s.State, err)
+	}
+	if _, err = l.Apply(ctx, id, "pause", 0, ""); err == nil {
+		t.Fatal("paused stopping")
+	}
+	if err = store.Commit(ctx, root, id, 1, []byte(`{"phase":"stopped","url":"https://github.com/test/example/pull/5"}`)); err != nil {
+		t.Fatal(err)
+	}
+	s, err = l.Apply(ctx, id, "cancel", 0, "")
+	if err != nil || s.State != "cancelled" {
+		t.Fatalf("%s %v", s.State, err)
+	}
+}
+
+func TestProofCannotPause(t *testing.T) {
+	l, id := interrupted(t, &observer{}, "proof_pending")
+	if _, err := l.Apply(t.Context(), id, "pause", 0, ""); err == nil {
+		t.Fatal("paused pending proof")
 	}
 }
