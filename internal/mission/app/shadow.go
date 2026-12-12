@@ -142,6 +142,7 @@ func (l Local) compare(ctx context.Context, p Plan, family string, r *ShadowRepo
 	}
 	var before check.Evidence
 	sessions := map[string]bool{}
+	var incomplete []error
 	for i := range 2 {
 		s, err := l.shadowAttempt(ctx, p, route)
 		if err != nil {
@@ -154,7 +155,7 @@ func (l Local) compare(ctx context.Context, p Plan, family string, r *ShadowRepo
 		before = s.Before
 		outcome, err := score(s, route, sessions)
 		if err != nil {
-			return pair, fmt.Errorf("shadow %s: %w", s.ID, err)
+			incomplete = append(incomplete, fmt.Errorf("shadow %s: %w", s.ID, err))
 		}
 		if route.Author == policy.Sonnet {
 			pair.Sonnet = outcome
@@ -163,7 +164,7 @@ func (l Local) compare(ctx context.Context, p Plan, family string, r *ShadowRepo
 		}
 		route.Author, route.Reviewer = route.Reviewer, route.Author
 	}
-	return pair, nil
+	return pair, errors.Join(incomplete...)
 }
 
 func (l Local) shadowAttempt(ctx context.Context, p Plan, route policy.Route) (Snapshot, error) {

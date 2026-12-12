@@ -96,7 +96,7 @@ case "$role-${10}" in
 		t.Fatal(err)
 	}
 	r, err = l.Shadow(ctx, input, plan.Digest)
-	if err == nil || r.Cohort != nil {
+	if err == nil || r.Cohort != nil || len(r.Runs) != 2 {
 		t.Fatal("counted outage")
 	}
 }
