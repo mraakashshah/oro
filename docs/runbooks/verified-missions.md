@@ -34,7 +34,7 @@ printf '%s\n' "$ORO_MISSION_TEST_IMAGE"
 bash scripts/ci/mission-catalog.sh
 ```
 
-The catalog test creates disposable repositories. It expects the corrected commit to reach `awaiting_review` and an always-empty implementation to fail the nonempty check despite passing its repository tests. To also exercise generation with real Claude sessions, run `ORO_MISSION_LIVE=1 bash scripts/ci/mission-catalog.sh`. This sends the synthetic catalog example to Claude and uses the signed-in account. The test removes its temporary candidates on exit.
+The catalog test creates disposable repositories. It expects the corrected commit to reach `awaiting_review` and an always-empty implementation to fail the nonempty check despite passing its repository tests. It also rejects a no-op and a crash. Inspect the redacted `findings` map for `unchanged_behavior`, `unexpected_exit` or `output_mismatch`. To also exercise generation with real Claude sessions, run `ORO_MISSION_LIVE=1 bash scripts/ci/mission-catalog.sh`. This sends the synthetic catalog example to Claude and uses the signed-in account. The test removes its temporary candidates on exit.
 
 ## Try a generated fix and keep the result
 
@@ -109,6 +109,7 @@ Exit zero means Oro recorded or retrieved the state. Always inspect `.state`. A 
 | `awaiting_decision` | Inspect the proposal and approve its exact digest or start a new proposal. |
 | `paused` | Resume only after checking the prior state. |
 | `proof_pending` | Resolve runner availability and repeat the proof command. |
+| `stopping` | Reconcile an outstanding publication with its original grant. |
 | `cancelled` | No new work. Preserve any existing remote receipts. |
 | `approved` | Start with `oro mission run ID`. |
 | `blocked`, interrupted `reproducing` or `validating` | Resolve the reported prerequisite and use `oro mission resume ID`. Oro checks for retained containers before retrying. |

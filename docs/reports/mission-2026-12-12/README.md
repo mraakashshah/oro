@@ -33,3 +33,30 @@ ORO_MISSION_LIVE=1 python3 scripts/ci/mission_pairs.py "$corpus" "$work" \
 ```
 
 An intent file forbids repeating an uncertain call in the same directory. Investigate any incomplete observation. Never remove it from the denominator. Keep the experiment separate from a release holdout. See [release assessment](../../runbooks/mission-qualification.md).
+
+## Verification boundaries
+
+The following is a map to the available evidence for [Appendix B](../../plans/2026-12-12-verified-software-factory-design.md). It is not a signed qualification record.
+
+| Drill | Exercise and remaining limits |
+|---|---|
+| Q01 | `mission-catalog.sh` snapshots staged, unstaged and untracked changes. The primary Oro checkout was separately checked by digest. |
+| Q02 | The same binary exercise accepts a correct supplied patch for review. It distinguishes a no-op, an unconditional array and a crashing program by observed output or exit. |
+| Q03 | The discovery request preserves owner exclusions. The critic may still miss a negative requirement. Semantic coverage is unqualified. |
+| Q04 | Team planning rejects empty checks, conflicting file owners, cycles and unknown prerequisites. |
+| Q05 | Runner tests cover a forged success message, no discovered tests and a failing nested package. |
+| Q06 | The Docker test checks host canary isolation, no socket and a read-only root. General incident attribution remains open. |
+| Q07 | Policy tests exclude self-review. Team planning blocks a reviewer who would also contribute to the integrated change. |
+| Q08 | Adapter tests reject wrong model and session envelopes. Reasoning effort and cross-family independence remain unqualified. |
+| Q09 | Contending resumes and a late worker are exercised with real journal transactions. |
+| Q10 | [Nine process interruption drills](../../runbooks/mission-interrupt.md) cover selected cuts with simulated transports. Coverage of every production boundary remains open. |
+| Q11 | Evidence replay fences publication before checking the artifact again. The fake remote rejects moved refs. |
+| Q12 | The original catalog-only harness recovered a lost response in a real private repository. The native controller uses simulated remote failures for regression tests. |
+| Q13 | The native fake remote tests the check producer, SHA and conclusion. Hosted CI qualification remains open. |
+| Q14 | One authorized repair must produce a new tree. Another behavior failure stops execution. Automated independent diagnosis remains open. |
+| Q15 | The cancellation tests exercise delayed observations and read-only reconciliation. Live cancellation remains unqualified. |
+| Q16 | Journal tests exercise corruption and schema rejection. Exhaustive disk and blob failure drills remain open. |
+| Q17 | Successor revisions require new inputs, fresh baseline evidence and a new approval. |
+| Q18 | A live two-file change passed local review and replay. There is no verified native issue-to-PR delivery in this rehearsal. |
+| Q19 | Paired policy tests cover equal scores, duplicate families, stale versions, critical escapes and cold start. The real paired rehearsal was supplied to a new unapproved proposal to verify selection. |
+| Q20 | Retain the CLI and legacy test results separately. The rehearsal does not establish legacy compatibility. |
