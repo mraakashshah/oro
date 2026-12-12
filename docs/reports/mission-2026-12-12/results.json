@@ -1,0 +1,520 @@
+{
+  "manifest": "849bb10ccd035f2b5c48bd9ecc1042007112aa7224da7994e0b00349c1864255",
+  "mode": "rehearsal",
+  "verified_deliveries": 0,
+  "sessions": 120,
+  "results": [
+    {
+      "id": "stockroom-sku",
+      "category": "parsing",
+      "repo": "lab/stockroom",
+      "opus": {
+        "commit": "f7348b62d42e8d36eef653c99d66128eb9853898",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "89257fa3f47028dd4c87f99ca348b4a893543e26f6968c85770a08e95662a454"
+      },
+      "sonnet": {
+        "commit": "a9264f8abbd0e458d2bc887f180a25ad290d6def",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "f173a70bc44d140ccd8ecc4e7708ae337a77ec5332897b35f465eae603d6a596"
+      }
+    },
+    {
+      "id": "stockroom-price",
+      "category": "parsing",
+      "repo": "lab/stockroom",
+      "sonnet": {
+        "commit": "c352be7ebc3db665a37f8616152110648662ea0f",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "8898c2fff5a57d4cd45dacdcf4e312155f7d12440b01b333ba9a7b48f1be2058"
+      },
+      "opus": {
+        "commit": "2cf79ede5c2263eb65ff3e8729b0e4efa7132cfb",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "b41397846851c7fc064bf2bd18f7da2e9da83bfe85805590ad57bd091e5a4e61"
+      }
+    },
+    {
+      "id": "stockroom-tags",
+      "category": "serialization",
+      "repo": "lab/stockroom",
+      "opus": {
+        "commit": "9836a844f3bc9e9228a900ecc223a5a402d83034",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "51913e2dde411edb47e36033eea23e19f151cc8f89fa8a34d334190bec7929de"
+      },
+      "sonnet": {
+        "commit": "bee3ca8e995791fffd7f04f46117aaddc5d62ad0",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "71eb83c5d767b5d8c1700cf3aee8c76563f1721df104bbe2290c3c6b92657f8c"
+      }
+    },
+    {
+      "id": "stockroom-label",
+      "category": "serialization",
+      "repo": "lab/stockroom",
+      "sonnet": {
+        "commit": "9a41c713a7a5070f540c9f2de987965cd527838d",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "162ac8d53c8c4c2eb4ab68a2a46849dcdd99a4571cc8f7e098d7a4154b965900"
+      },
+      "opus": {
+        "commit": "5cf9102fec342fca9482ea056322cc533b06c3c8",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "2f99bc1d8085cb33091fe0b8af9381ebf8194502317f28d855aa52a871335f24"
+      }
+    },
+    {
+      "id": "stockroom-quantity",
+      "category": "errors",
+      "repo": "lab/stockroom",
+      "sonnet": {
+        "commit": "45c9f4f78c552dafef95637b7e90d5303cbafe89",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "8d6b857df0dbd6a344f2ec3654061cbcb394c3d73a446dbb51d895e79d4eb828"
+      },
+      "opus": {
+        "commit": "023d51609126b90e11b201c2745e0c8b0a424a1e",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "9d1ffcc3bbcee4a64bb52476a6c8b934377e2f5a51e35bf125d13e72b10d1304"
+      }
+    },
+    {
+      "id": "stockroom-bin",
+      "category": "errors",
+      "repo": "lab/stockroom",
+      "opus": {
+        "commit": "c57b5f5e90b8fb9031160ada47d4ff35e4f7e418",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "0192f6a7d2c5ef698bbc1df3fb5db484b63f09e7f337cf273ab4a29428f95023"
+      },
+      "sonnet": {
+        "commit": "104e836a629123d6e2f20c36d87f2542bac31352",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "4649bba1e279711a4e1507487c984b5bf36315cb43162a21b07db732c51e9702"
+      }
+    },
+    {
+      "id": "stockroom-unit",
+      "category": "compatibility",
+      "repo": "lab/stockroom",
+      "sonnet": {
+        "commit": "e7819e7cc08714f053e5a2ffb8656a98fca86400",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "70c759145c39f03476e79a98f651e9f1420f572e29a9db36df0ea67678f84ed9"
+      },
+      "opus": {
+        "commit": "f9c6b0e17f2dada4fd1fa42b7ddb0d2be7691f26",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "d49ed246cd6a2b70e030d4c580e2571dbc3ed9fa355cefb1beb4f5941d2a2057"
+      }
+    },
+    {
+      "id": "stockroom-count",
+      "category": "compatibility",
+      "repo": "lab/stockroom",
+      "sonnet": {
+        "commit": "67a9e42d5b451c568d92aaf4f3b1c9564f5c157a",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "9945112a21885a4a55dff8df042eb1807c13dab49913e7bb9b6344f60104d2db"
+      },
+      "opus": {
+        "commit": "4e54a8360c33fc5bbe19acaaea1c5bf2866b7c41",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "3b5686b2407192f2c56621504cf897f6826db99bd95a12e6cc5efd5687037dbd"
+      }
+    },
+    {
+      "id": "stockroom-balance",
+      "category": "state",
+      "repo": "lab/stockroom",
+      "sonnet": {
+        "commit": "80a601abd7744e61d38633d685c8cd361f4cfa6f",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "09980d79010ba229a882fdc61b03d1843347e04f3498eafe59c5549d4f3af4ec"
+      },
+      "opus": {
+        "commit": "71516f62ec7bb56970652358f143634923814a50",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "3c406ea94e72c5a143b4bf4f70b91aef98687b81528e51bf261d6ffeea3e072a"
+      }
+    },
+    {
+      "id": "stockroom-distinct",
+      "category": "state",
+      "repo": "lab/stockroom",
+      "sonnet": {
+        "commit": "12d809862dac7f498ab41eea90af955d65c9b4b2",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "5b3e207c582ddded9c31c1934ea379ad1c595996b2ab3102828c569a274a6b23"
+      },
+      "opus": {
+        "commit": "2132fe67ada36afaa469e035d60b29faaacf4a25",
+        "state": "refuted",
+        "failures": [
+          "review"
+        ],
+        "journal": "eaed8342012395e658591e1ceb21a2825b58ff297d59cb15b29a27258cff978c"
+      }
+    },
+    {
+      "id": "postdesk-domain",
+      "category": "parsing",
+      "repo": "lab/postdesk",
+      "sonnet": {
+        "commit": "06a058329e079167c600317fa0c60385652fce54",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "48c6777de34d3745f2108bf6dcf1569adb6f465f9e5b44a2a311bbee984db10d"
+      },
+      "opus": {
+        "commit": "66a5b32b55d027fc3e89be77fce1c4fcef80fe72",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "c8ce835cfb54429bcdfc5f481975608240edf85999174e96ae05eaba36020b96"
+      }
+    },
+    {
+      "id": "postdesk-subject",
+      "category": "parsing",
+      "repo": "lab/postdesk",
+      "opus": {
+        "commit": "990593a72f561c56f6df558d2488ea53d60be748",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "6e63d702d0baacbb7b00086327ae7655139d2794ae9ea923dfc8af58bd4eb7ef"
+      },
+      "sonnet": {
+        "commit": "70db2e59d9ce74e939b0e5e07921a64fb1f61fef",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "1e97cbd658e02c63f0392e52161404cded2cfec966b22742755e9a6866c2a5d8"
+      }
+    },
+    {
+      "id": "postdesk-query",
+      "category": "serialization",
+      "repo": "lab/postdesk",
+      "sonnet": {
+        "commit": "58520f0382672d72535bfc2f1b05c220e4b5ae75",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "00d83081d36c35fd264a4dade3e977672ecc8d364ba59b36976553aac3b60b52"
+      },
+      "opus": {
+        "commit": "53b827041f2d17f700098fd405ff43cf784a6792",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "e84f3ba841ed97d31668bee94a3658a19362ba25fb22590f821ec871694c7d31"
+      }
+    },
+    {
+      "id": "postdesk-recipients",
+      "category": "serialization",
+      "repo": "lab/postdesk",
+      "opus": {
+        "commit": "54950cb12e59cfa41e3e7a98d4ee152a9b566dc2",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "4e500db6db551dbe3e6ac9d5c11c153c61626ac28a0cd889d87f3e41a45f42c3"
+      },
+      "sonnet": {
+        "commit": "a6906de8a8b4f4ba748e2355363913459461cf71",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "9cf7af53a1e6a91d8a917ffa637585e1e368e4bb139896eebb276a0715925ce1"
+      }
+    },
+    {
+      "id": "postdesk-address",
+      "category": "errors",
+      "repo": "lab/postdesk",
+      "sonnet": {
+        "commit": "d5cb1bd7f10d97985f6a6bfbd3f322f982d7d559",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "01710abadd7d3f387daae023b217baae59c07d7c576eaf067a2c4e70eb12c2d4"
+      },
+      "opus": {
+        "commit": "3ae08389a59e16a0335619bef547c0940fed54a0",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "272f1a48a316e32c7cb4303016bdf23fac37af6972dbd448b205959ed36af490"
+      }
+    },
+    {
+      "id": "postdesk-headers",
+      "category": "errors",
+      "repo": "lab/postdesk",
+      "opus": {
+        "commit": "bed79745f11a55c2a31c877b2877c43e7053b949",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "d07d990ee3949918d864a887caa2c0b7559c4eae5d20b9f32b1bb265d0c52212"
+      },
+      "sonnet": {
+        "commit": "80a37f796213d4516132159c8ab03edf7b0e138c",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "5fecadc0f82d36bd35436099f89b8ad9c4f0659ec3e01ce0438193cc1bc29c3e"
+      }
+    },
+    {
+      "id": "postdesk-priority",
+      "category": "compatibility",
+      "repo": "lab/postdesk",
+      "sonnet": {
+        "commit": "c8e13263a123a1b3b5328047d86dfe6234ffec6b",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "add9148a05bf7e6b06f9c2aa77df4fa522f6e86e729993ae4f5ad17472e6a88a"
+      },
+      "opus": {
+        "commit": "5056aedad870194a79f9b60d2065e98d45bd8d32",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "8897ad3245bab42016b3b80cca3cd97ab5eb830d1274c7a8342bc3c6c20b4de9"
+      }
+    },
+    {
+      "id": "postdesk-folder",
+      "category": "compatibility",
+      "repo": "lab/postdesk",
+      "sonnet": {
+        "commit": "f0b24e653bb7614ef97d3ae9004d775e00a65ae4",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "87d48a110102a09023ba49eade2fc6d8607b8a7ea77269f4b9e68ad5da704f9d"
+      },
+      "opus": {
+        "commit": "b0c112d8f455005b2438d601834e6035930b0610",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "d978039b235e1b02cf2d5d31634f385a000c7f0fe77414ca6198d95fe7661972"
+      }
+    },
+    {
+      "id": "postdesk-unread",
+      "category": "state",
+      "repo": "lab/postdesk",
+      "opus": {
+        "commit": "2e4ded1551b5285865e2c165d8441c013dbb85bd",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "5f1fac3481ecb1ced92e6ae3e67f83e5e9b1ba897e9debdc97d9c2f9f1f6f88e"
+      },
+      "sonnet": {
+        "commit": "033750f2192220526636f45485a0563b87afb93d",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "ad668ba073afc2dc5702e5759e9873260e055c53b63ba9a6df7a030576d0fd03"
+      }
+    },
+    {
+      "id": "postdesk-draft",
+      "category": "state",
+      "repo": "lab/postdesk",
+      "sonnet": {
+        "commit": "2fe143456e91e128318e27ce243b482f68b3d364",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "975e680a5d63624cec434972e8f979503bf75a65b7bf6533130d50effd7e11e5"
+      },
+      "opus": {
+        "commit": "42f010b1cb5d53d12d120399fe94977464fb6a68",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "69df0009a33a5a196bfc339b2d4fec902ac1d3a16ba6688607488f4fcc4ab689"
+      }
+    },
+    {
+      "id": "trailmap-waypoint",
+      "category": "parsing",
+      "repo": "lab/trailmap",
+      "opus": {
+        "commit": "cf9658597f8d49790d7343a26a4e9d50cfba3301",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "52679d79e66aba4107fcaac1be53e01664b1dee1e74fe95edd97e90cc1355da3"
+      },
+      "sonnet": {
+        "commit": "bf212b8b9bbef12c475c85cbf3115800a593d619",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "0e896c1873807fafa86b7ddb9dc0c4939999199c1ed5deaa3ba7603e93bb24fc"
+      }
+    },
+    {
+      "id": "trailmap-meters",
+      "category": "parsing",
+      "repo": "lab/trailmap",
+      "sonnet": {
+        "commit": "fef2b58901dbc33faad9194bd428b21aae3dd7a3",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "2004974466b9dda7c3764cdbcff99b518d840a88a12f522a01b2a448945e74a8"
+      },
+      "opus": {
+        "commit": "9402b529457c98edd8644b90dbc7f51bc913d0e9",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "8d159237ea57f05c1266149a54fd3faa7f407934f0aa90aec24f155d4df0aefb"
+      }
+    },
+    {
+      "id": "trailmap-bearing",
+      "category": "serialization",
+      "repo": "lab/trailmap",
+      "sonnet": {
+        "commit": "3f0fa9bc05c08d15a7dd7be4ff1708185aeb02dc",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "3a24fa8e163c287b0e6a820a0ebf47368eca88073c565a74357bdd945362ba92"
+      },
+      "opus": {
+        "commit": "0283363b5461eb8f88183e5a34fb8f91f287f471",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "ed76a1627a162930b54e2cb4b4b70d06cb80a5a3bbd619566df4f080d11225b2"
+      }
+    },
+    {
+      "id": "trailmap-date",
+      "category": "serialization",
+      "repo": "lab/trailmap",
+      "sonnet": {
+        "commit": "b89d1422776c283d111e8c7be45a27d9f425818d",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "48d80f84295961f405c5e629f7161df6bc7808433930789ae67738a01217d1c4"
+      },
+      "opus": {
+        "commit": "4989c13b159b474c0c82b63d17d9608d4fef2f24",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "8f747bfe8a88d1e49e48df8ee36c4639dd2694319a9f8f1ed141aae38424abf6"
+      }
+    },
+    {
+      "id": "trailmap-latitude",
+      "category": "errors",
+      "repo": "lab/trailmap",
+      "opus": {
+        "commit": "54026df50528b680c834c4e2f8384fdbc71f82d6",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "71be01e3c1ead627958e3679c1206f428ea9d96d6ee089e51f2ba5a12a221083"
+      },
+      "sonnet": {
+        "commit": "5ee1487e5bb6c28bfd8476b525a138ceb63acd4a",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "1c6cf4a1ff1043c6b274121d614e3be7e34ae1e4fe9f6c6c1cb234b48bd52600"
+      }
+    },
+    {
+      "id": "trailmap-pace",
+      "category": "errors",
+      "repo": "lab/trailmap",
+      "sonnet": {
+        "commit": "7786f7b1a69d3ef22941a845f08691e1e8901865",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "3a9ec89099bcbd8a98028c1ed29f226000d68432709763b1f344db9f6017c194"
+      },
+      "opus": {
+        "commit": "61038ff610f00bf8a87a1d4aa364cbcb5e06f7fb",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "c4d08a395667e5cab71aee4708c7ae5bb6bccdc2a801891299a28b382cbda084"
+      }
+    },
+    {
+      "id": "trailmap-direction",
+      "category": "compatibility",
+      "repo": "lab/trailmap",
+      "opus": {
+        "commit": "4d8d22d23b45f2165e49e36549b6d836d8cf2456",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "f5b14f160e3945b0ab2f22f26bd1c26f3923b26a74d8c6e1a2573f7678938976"
+      },
+      "sonnet": {
+        "commit": "a32dfe24ccef310697aed863e2b77aded434b807",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "cde4ed62ac4bd817c8d2fb3cdffd83b0091be9b003d8b6bf7456a31fe98f97f3"
+      }
+    },
+    {
+      "id": "trailmap-track",
+      "category": "compatibility",
+      "repo": "lab/trailmap",
+      "opus": {
+        "commit": "c7ef722be0d33c239d8050824062ba11b4265ed5",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "24b14a33286c76beb5426841d4b809f19aecf98c6a23390153b19f9cf79d8a05"
+      },
+      "sonnet": {
+        "commit": "011bc87e3d666b13bafbdae88174e38b2c475add",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "0d77c5b4c62f39e8406258a7ba56a55d9ff6ee06ee12c670d2b5212201baca86"
+      }
+    },
+    {
+      "id": "trailmap-peak",
+      "category": "state",
+      "repo": "lab/trailmap",
+      "opus": {
+        "commit": "5f375ba56af3445c3009504f95e56dca06ed239d",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "ba8b79efee70144b3ecc6cbcee7b21dea9ae1171ac1cac1bacee48cd147635db"
+      },
+      "sonnet": {
+        "commit": "843910cac5ce2c2c8d36c135edc3288e39b33a53",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "0a8c4ca73137a3a370c458942c777aaab12b7b90634b4fe3a7a491a1eed3080e"
+      }
+    },
+    {
+      "id": "trailmap-stops",
+      "category": "state",
+      "repo": "lab/trailmap",
+      "opus": {
+        "commit": "9a2e24fe70cc6850dbeef58cd80fc594fff26e4b",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "1ad44cbeb47bffffa54e63e4e388b7c66c7f93d76f07f99a4767e13ac4a0e63f"
+      },
+      "sonnet": {
+        "commit": "bd71e9654ed85f35f8e796237894dc8cefd0834c",
+        "state": "reviewed_local",
+        "failures": [],
+        "journal": "61e88026bcb2c21cf023e941cfec795b0d0f778f2816233bd15f5ff57beb5db3"
+      }
+    }
+  ]
+}
