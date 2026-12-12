@@ -91,19 +91,14 @@ func parse(model string, data []byte) (Receipt, error) {
 		if receipt.Text != "" || e.Session != receipt.Session {
 			return Receipt{}, errors.New("invalid model session sequence")
 		}
-		switch e.Type {
-		case "system":
-			if e.Subtype != "thinking_tokens" {
-				return Receipt{}, errors.New("unexpected system event")
-			}
+		switch {
+		case e.Type == "rate_limit_event", e.Type == "system" && e.Subtype == "thinking_tokens":
 			continue
-		case "rate_limit_event":
-			continue
-		case "assistant":
+		case e.Type == "assistant":
 			if err := e.collect(model, &text); err != nil {
 				return Receipt{}, err
 			}
-		case "result":
+		case e.Type == "result":
 			if !e.confirmed(model, text.String()) {
 				return Receipt{}, errors.New("unconfirmed model result")
 			}
