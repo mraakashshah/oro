@@ -31,3 +31,7 @@ oro mission publish ID --grant /absolute/path/to/grant.json
 Oro creates `oro/mission/<id>/r<revision>` only when absent and opens one draft. It records intents and receipts in a separate SQLite journal under the private mission directory at `delivery/<id>/journal.db`. Preserve this directory. Rerun the same command and grant to reconcile delayed writes or pending checks. Never remove the journal to retry an uncertain operation. A missing ref or PR after a write intent needs operator investigation. A changed target needs a new proposal. A closed, edited or duplicate draft can block publication. A cancelled mission can still report a draft URL.
 
 Only exit zero with phase `delivered` indicates a successful observation. The timestamp describes a historical snapshot. Later ref changes, failed checks or credential loss can invalidate freshness. The receipt binds the local proof by digest and includes the repository, PR URL, commits, checks and their producers.
+
+## Recover a cancellation
+
+Check `oro mission status ID` for the latest recorded `delivery` phase, branch and URL. This lookup needs no token and cannot establish remote freshness. Cancellation fences writes. If the state is `stopping`, repeat the publication command with the same grant and credential. It can read the remote and record a discovered draft. A reconciled cancellation exits nonzero. Confirm the new state with status. A delayed or absent result may leave the mission stopping. Never delete a receipt or start a second publication to resolve uncertainty.

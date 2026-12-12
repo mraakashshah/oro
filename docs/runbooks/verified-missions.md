@@ -2,7 +2,15 @@
 
 Use this experimental path to fix or check a small Go command. Oro reproduces the bug, waits for approval, runs the proposed commit in disposable Linux containers and compares the observed behavior with your examples. With model generation enabled it also seeks an independent review. The original checkout stays on its existing branch.
 
-**Scope.** Use a trusted repository you control. Work from its root. The pinned tree can contain only ordinary root-level Go files and `go.mod`, up to 64 entries and 4 MiB of source. Include a passing test. The programs must compile offline without cgo, downloads or extra assets. Generation edits only `main.go` (up to 32 KiB) and the models see only that file and the objective. Keep secrets out of both. Use this route only for ordinary changes. Both models are Claude models, so it cannot provide cross-family review for high-risk work.
+**Scope.** Use a trusted repository you control. Work from its root. The pinned tree can contain only ordinary Go files, nested Go packages and a root `go.mod`, up to 64 entries and 4 MiB of source. Include a passing test. The programs must compile offline without cgo, downloads or extra assets. Use `--generate-main` to share only the objective and `main.go`. Use `--generate-files main.go,units/convert.go` to share and edit specific existing Go implementation files. Each is limited to 32 KiB. An entire model prompt must fit in 80 KiB. Keep secrets out of both. Use this route only for ordinary changes. Both models are Claude models, so it cannot provide cross-family review for high-risk work.
+
+## Choose a workflow
+
+- [Draft alternatives from a public objective](mission-discover.md), then [plan concurrent tasks and check their combined result](mission-team.md). Review all generated expectations before granting execution.
+- [Authorize one repair](mission-repair.md) if a first attempt fails its behavior checks. Without this flag a refutation stops work.
+- [Test both model assignments](mission-shadow.md) and [assess a frozen benchmark](mission-qualification.md). Inspect the [paired rehearsal results](../reports/mission-2026-12-12/README.md).
+- [Exercise crash recovery](mission-interrupt.md) or [inspect the standalone browser demonstration](mission-preview.md).
+- [Publish or reconcile an authorized draft](mission-delivery.md). This requires a separate grant and credential.
 
 ## Build and check your installation
 
@@ -68,6 +76,24 @@ git -C "$private" diff "$commit^" "$commit" >"$demo/fix.patch"
 popd
 ```
 
+## Understand routing and control an approved run
+
+Read `plan.selection` before approval. Without paired observations, one-file work prefers Sonnet for implementation and Opus for review. Multiple files reverse those roles. These are experimental preferences. With `--cohort FILE`, the controller checks the registry, harness, domain, risk and paired observations. At least 30 distinct issue families enable comparison by Wilson lower bound. The cohort is an operator assertion. Keep the supporting evidence for audit. Never use a held-out evaluation to train preferences on those same cases.
+
+Classify risk before starting. Pass `--risk high` for sensitive changes. The current same-family registry blocks them. The default assumes ordinary risk. Oro does not independently certify the classification.
+
+Run these commands from the same checkout with the same Oro home. Use the full ID printed by the proposal.
+
+```bash
+oro mission pause "$id"
+oro mission status "$id"
+oro mission resume "$id"
+```
+
+Pause fences future work. Resume checks the recorded phase. Resume from a previously approved idle state restores approval and requires an explicit run. Use `oro mission cancel ID` to stop future execution. An already issued external effect may still need reconciliation. To replace a stable proposal before any publication attempt, repeat the full build command with `--revise ID --revision N --digest HEX` and changed inputs. Oro records the parent digest, reproduces the new base and requires a fresh approval. Keep the private journal and earlier candidate directories.
+
+After independent review, run `oro mission proof ID`. Oro rebuilds the base and candidate, repeats the repository tests for the candidate and compares behavior, tree and artifact digests with the recorded results. This makes no model calls. A proof in progress temporarily disables publication. A changed observation refutes the result. An interrupted check remains at `proof_pending` until you rerun the proof command.
+
 ## Check an existing commit without a model
 
 Replace `--generate-main` with `--candidate FULL_COMMIT_ID` at proposal time. Supply the full Git ID of each commit. Run the same approval and run commands from the same directory. No model receives your code. Success ends at `awaiting_review` because an externally supplied patch has no attested author.
@@ -81,6 +107,9 @@ Exit zero means Oro recorded or retrieved the state. Always inspect `.state`. A 
 | State | Next action |
 |---|---|
 | `awaiting_decision` | Inspect the proposal and approve its exact digest or start a new proposal. |
+| `paused` | Resume only after checking the prior state. |
+| `proof_pending` | Resolve runner availability and repeat the proof command. |
+| `cancelled` | No new work. Preserve any existing remote receipts. |
 | `approved` | Start with `oro mission run ID`. |
 | `blocked`, interrupted `reproducing` or `validating` | Resolve the reported prerequisite and use `oro mission resume ID`. Oro checks for retained containers before retrying. |
 | Interrupted `implementing` or `reviewing` | Resume records an uncertain model outcome. Inspect retained work before starting a new proposal. Oro cannot safely infer whether the call finished. |
@@ -95,7 +124,7 @@ The [design](../plans/2026-12-12-verified-software-factory-design.md) describes 
 
 ## Test delivery with the synthetic catalog
 
-Only the disposable catalog harness can publish. The local mission stays at `reviewed_local`. A separate file records delivery. Run the offline controls from the Oro root with Python 3.11 or newer.
+This older Python harness exercises a separate catalog-only publication path. For the native command use [draft delivery](mission-delivery.md). The local mission stays at `reviewed_local`. A separate file records delivery. Run the offline controls from the Oro root with Python 3.11 or newer.
 
 ```bash
 python3 -m unittest discover -s scripts/ci -p test_mission_delivery.py

@@ -44,7 +44,7 @@ An empty answer returns `awaiting_decision` without an approval digest. Choose a
 
 Use 2–16 tasks. Assign existing Go implementation files to exactly one task each. Name prerequisite task IDs in `needs`. Tasks in a wave share an immutable base and integrate in sorted ID order. Subsequent waves start on the cumulative result. Child base expectations must also hold on the original base for joint reproduction. Resolve overlaps by consolidating changes into a single task or revising the graph.
 
-A nonempty `candidate` must be a full commit ID for a direct child of the assigned base. Use supplied commits only in the initial wave. An empty string requests model generation. For generated work, approval allows a fresh scope critic to see the goals, claims, task IDs, dependencies and paths. Each author and reviewer also sees its assigned source. Keep private probes and secrets out of public objectives. Supplied-only plans run without model calls.
+A nonempty `candidate` must be a full commit ID for a direct child of the assigned base. Use supplied commits only in the initial wave. An empty string requests model generation. For generated work, approval allows a fresh scope critic to see the goals, claims, task IDs, dependencies and paths. Each author and reviewer also sees its assigned source. For fully generated plans a fresh integration reviewer sees every approved source before and after integration. Planning rejects a combination where every available reviewer also authored a task. Keep private probes and secrets out of public objectives. Supplied-only plans run without model calls.
 
 ## Approve and inspect
 
@@ -56,6 +56,6 @@ oro mission team run --file "$spec" --digest "$approved_digest"
 oro mission team status --digest "$approved_digest"
 ```
 
-Use the same checkout and Oro home for status. Inspect `state`, `children`, `joint` and `blocker` even when the command exits successfully. A blocked check or refused scope critique requires investigation. A refuted joint check requires a new plan or fix. Review the combined `commit` in `directory` at `awaiting_review`. The team command cannot approve or publish the combined diff.
+Use the same checkout and Oro home for status. Inspect `state`, `children`, `joint` and `blocker` even when the command exits successfully. A blocked check or refused scope critique requires investigation. A refuted joint check requires a new plan or fix. Review the combined `commit` in `directory` at `awaiting_review`. The controller leaves supplied or mixed work at `awaiting_review`. Fully generated work can reach `reviewed_local` only after the independent integration review. The team command cannot publish the combined diff. Run `ORO_MISSION_LIVE=1 bash scripts/ci/mission-team-live.sh` from the Oro root with the lab variables exported to exercise the synthetic two-task example through live Claude sessions.
 
 Each digest starts at most once in its local state directory. After a crash, inspect the last checkpoint and retained work manually. The team controller does not resume in-flight waves or retry provider calls. Never delete a journal to bypass an uncertain result.
