@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+
+	"oro/internal/mission/wire"
 )
 
 // MaxCaseBytes bounds both the CLI reader and the offline decoder.
@@ -15,7 +17,7 @@ func Decode(data []byte) (Case, error) {
 	if len(data) > MaxCaseBytes {
 		return Case{}, errors.New("replay case exceeds size limit")
 	}
-	if err := validateKeys(data); err != nil {
+	if err := wire.Validate[Case](data); err != nil {
 		return Case{}, err
 	}
 	var c Case

@@ -1,4 +1,5 @@
-package policy
+// Package wire checks exact JSON object shapes before decoding.
+package wire
 
 import (
 	"bytes"
@@ -10,15 +11,15 @@ import (
 	"unicode/utf8"
 )
 
-// Unmarshal folds field names and discards duplicate keys. Check the token
+// Validate rejects ambiguous JSON. Unmarshal folds field names and discards duplicate keys. Check the token
 // stream against the wire tags before that information is lost.
-func validateKeys(data []byte) error {
+func Validate[T any](data []byte) error {
 	if !utf8.Valid(data) {
 		return errors.New("invalid UTF-8")
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
-	if err := validateValue(dec, reflect.TypeFor[Case]()); err != nil {
+	if err := validateValue(dec, reflect.TypeFor[T]()); err != nil {
 		return err
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
