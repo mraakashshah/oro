@@ -1,0 +1,86 @@
+[
+  {
+    "id": "valid",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"critic\",\"verdict\":\"would_pass\",\"reasons\":[]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "ordinary",
+    "input": {"version":1,"risk":"ordinary","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"peer\",\"verdict\":\"blocked\",\"reasons\":[\"actor:review\"]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "tie",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"critic","family":"b","roles":["review"],"rank":7},{"id":"peer","family":"c","roles":["review"],"rank":7},{"id":"editor","family":"a","roles":["implement","review"],"rank":9}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"critic\",\"verdict\":\"would_pass\",\"reasons\":[]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "no-author",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"\",\"reviewer\":\"\",\"verdict\":\"blocked\",\"reasons\":[\"no_implementer\"]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "no-critic",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"\",\"verdict\":\"blocked\",\"reasons\":[\"no_reviewer\"]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "moved",
+    "input": {"version":1,"risk":"high","candidate":"c3","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"critic\",\"verdict\":\"blocked\",\"reasons\":[\"stale:empty\",\"stale:nonempty\",\"stale:review\"]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "forged",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"critic","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"editor","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"critic\",\"verdict\":\"blocked\",\"reasons\":[\"actor:empty\",\"actor:review\"]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "incomplete",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"unknown"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"critic\",\"verdict\":\"blocked\",\"reasons\":[\"missing:review\",\"unknown:nonempty\"]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "defect",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"fail"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 0,
+    "stdout": "{\"version\":1,\"simulation\":true,\"author\":\"editor\",\"reviewer\":\"critic\",\"verdict\":\"blocked\",\"reasons\":[\"failed:nonempty\"]}\n",
+    "diagnostic": ""
+  },
+  {
+    "id": "duplicate",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"},{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"}]},
+    "exit": 1,
+    "stdout": "",
+    "diagnostic": "invalid_case"
+  },
+  {
+    "id": "malformed",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":["empty","nonempty"],"observations":[{"check":"empty","candidate":"c2","actor":"runner","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 1,
+    "stdout": "",
+    "diagnostic": "invalid_case"
+  },
+  {
+    "id": "empty",
+    "input": {"version":1,"risk":"high","candidate":"c2","profiles":[{"id":"editor","family":"a","roles":["implement","review"],"rank":9},{"id":"peer","family":"a","roles":["review"],"rank":8},{"id":"critic","family":"b","roles":["review"],"rank":7}],"required":[],"observations":[{"check":"empty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"nonempty","candidate":"c2","actor":"runner","outcome":"pass"},{"check":"review","candidate":"c2","actor":"critic","outcome":"pass"}]},
+    "exit": 1,
+    "stdout": "",
+    "diagnostic": "invalid_case"
+  }
+]
