@@ -6,6 +6,8 @@
 
 **Start here.** §1 sets the product boundary. §§2–4 walk a mission from request to delivery. §§5–8 specify routing, context, verification and recovery. §§9–10 define the implementation and rollout. Appendix A is the first executable contract. Appendix B is the release test matrix. Appendix C gives live integration fixtures. All commands marked proposed describe future behavior. No current production capability is inferred from a design or a recorded model response.
 
+[Worked example](#2-a-worked-mission) · [Verification gates](#4-verification-throughout-the-workflow) · [Model selection](#5-routing-the-right-model-to-the-right-task) · [Build sequence](#9-build-sequence-and-integration-seams) · [First 13 tasks](2026-12-12-verified-software-factory-tasks.md)
+
 ## 1. Decisions and boundaries
 
 | Horizon | Input | Oro owns | Exit |
@@ -592,12 +594,12 @@ Use a disposable repository with an explicitly authorized installation and isola
 ### C.5 What a useful failure report looks like
 
 ```text
-M42  revision 1  blocked  C2 preserved nonempty JSON
+M42  revision 1  implementing  C2 preserve nonempty JSON
 Observed     expected two records in ID order, received []
 Subject      base 91ab…  candidate 771e…  check json-nonempty@1
 Evidence     independent runner R17, artifact 68b1…
 Routing      editor qualified for Go CLI changes, reviewer excluded as a contributor
-Action       obtain an eligible independent reviewer before the next review
+Action       repair C2 now. A different qualified reviewer is needed before approval
 Preserved    the candidate and reproduction remain available
 Remote       no publication attempted
 ```
