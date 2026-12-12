@@ -79,3 +79,15 @@ func TestMissionLiveRouting(t *testing.T) {
 		}
 	}
 }
+
+func TestMissionReviseUsage(t *testing.T) {
+	out, _, err := executeCommand("build", "--help")
+	if err != nil || !strings.Contains(out, "--revise") {
+		t.Fatal(out, err)
+	}
+	for _, flag := range []string{"--revise", "--digest", "--revision"} {
+		if _, _, err = executeCommand("build", "fix", flag, "1"); err == nil || !strings.Contains(err.Error(), "--revise") {
+			t.Fatal(flag, err)
+		}
+	}
+}

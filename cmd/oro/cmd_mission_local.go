@@ -67,11 +67,17 @@ func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
 
 func newBuildCmd() *cobra.Command {
 	var p app.Plan
-	var file, cohort string
+	var file, cohort, revise, digest string
+	var revision int
 	var generate bool
 	cmd := &cobra.Command{
 		Use: "build OBJECTIVE", Short: "Reproduce a Go CLI issue before checking a proposed commit", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("revise") || cmd.Flags().Changed("revision") || cmd.Flags().Changed("digest") {
+				if revise == "" || digest == "" || revision < 1 {
+					return errors.New("provide --revise ID --revision N --digest HEX together")
+				}
+			}
 			oid := regexp.MustCompile("^[0-9a-f]{40}([0-9a-f]{24})?$")
 			if err := missionGeneration(&p, generate, cohort); err != nil {
 				return err
@@ -92,11 +98,19 @@ func newBuildCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			s, err := l.Propose(cmd.Context(), p)
+			var s app.Snapshot
+			if revise != "" {
+				s, err = l.Revise(cmd.Context(), revise, revision, digest, p)
+			} else {
+				s, err = l.Propose(cmd.Context(), p)
+			}
 			return missionResponse(cmd, s, err)
 		},
 	}
 	f := cmd.Flags()
+	f.StringVar(&revise, "revise", "", "Supersede this local mission before publication")
+	f.IntVar(&revision, "revision", 0, "Current revision to supersede")
+	f.StringVar(&digest, "digest", "", "Current proposal digest to supersede")
 	f.StringSliceVar(&p.Files, "generate-files", nil, "After approval, share and edit only these comma-separated Go paths")
 	f.StringVar(&cohort, "cohort", "", "Frozen owner-reviewed paired route evaluation JSON")
 	f.StringVar(&p.Risk, "risk", "", "Generation risk (ordinary or high). High requires independent families")
