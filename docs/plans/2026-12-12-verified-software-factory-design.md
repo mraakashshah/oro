@@ -4,7 +4,7 @@
 
 **Product contract.** Give Oro an objective and a repository. Oro discovers what has to change, selects qualified models for the individual decisions, produces an integrated change, and shows an independent demonstration for every required outcome. It asks for product decisions when evidence cannot settle them. It can always explain what remains unproven.
 
-**Start here.** §1 sets the product boundary. §§2–4 walk a mission from request to delivery. §§5–8 specify routing, context, verification and recovery. §§9–10 define the implementation and rollout. Appendix A is the first executable contract. Appendix B is the release test matrix. All commands marked proposed describe future behavior. No current production capability is inferred from a design or a recorded model response.
+**Start here.** §1 sets the product boundary. §§2–4 walk a mission from request to delivery. §§5–8 specify routing, context, verification and recovery. §§9–10 define the implementation and rollout. Appendix A is the first executable contract. Appendix B is the release test matrix. Appendix C gives live integration fixtures. All commands marked proposed describe future behavior. No current production capability is inferred from a design or a recorded model response.
 
 ## 1. Decisions and boundaries
 
@@ -368,10 +368,10 @@ Enable foreign keys. Use a durable transaction per transition, with expected rev
 | A3 · real model work | Adapter qualification → context builder → role-specific registry → grounded proposal → live test/implementation → independent live review | Two distinct attested model identities solve a previously unseen fixture. Evidence links routes to observations | Disable a profile, retain deterministic fixture runner |
 | A4 · deliver | Owner grant → branch → draft PR → CI read-back → proof report → recovery | One real disposable-repository PR reconciled after an injected lost response | Disable publisher, retain local verification and remote receipts |
 | A5 · autonomous engineer release | Held-out benchmark, fault drills, calibration and operator documentation | Appendix B release thresholds and one uninterrupted issue-to-PR run from a clean install | Leave experimental flag off until all pass |
-| B1 · product discovery | Multi-requirement intake, independent scope critique, decision queue and design alternatives | Ambiguous feature pauses on a real decision. Owner answer changes downstream claims |
-| B2 · team integration | Work graph, disjoint concurrent branches, conflict repair, combined acceptance | Two locally green components with incompatible interfaces fail joint verification |
-| B3 · product QA | Preview environment, browser interaction, accessibility and visual evidence, docs and rollback rehearsal | Working feature from request through product demonstration, including negative scenarios |
-| B4 · continuous improvement | Offline paired evaluations, routing promotion, versioned knowledge and reversible skill changes | Replay a known escaped defect and prevent its recurrence without regressing held-out behavior |
+| B1 · product discovery | Multi-requirement intake, independent scope critique, decision queue and design alternatives | Ambiguous feature pauses on a real decision. Owner answer changes downstream claims | Retain approved A workflow |
+| B2 · team integration | Work graph, disjoint concurrent branches, conflict repair, combined acceptance | Two locally green components with incompatible interfaces fail joint verification | Revert to serial integration |
+| B3 · product QA | Preview environment, browser interaction, accessibility and visual evidence, docs and rollback rehearsal | Working feature from request through product demonstration, including negative scenarios | Block unqualified UI scope |
+| B4 · continuous improvement | Offline paired evaluations, routing promotion, versioned knowledge and reversible skill changes | Replay a known escaped defect and prevent its recurrence without regressing held-out behavior | Restore prior signed policy |
 
 B rollback is per capability. Disable the new capability for new admissions and block incompatible existing missions pending qualified recovery. Never silently downgrade the obligation of a mission already admitted.
 
@@ -493,6 +493,8 @@ Exit 0 iff all of the following hold. Script uses strict shell mode, stages asse
 
 Exactly 12 black-box cases. All nonempty reasons imply blocked with unchanged route unless specified. Unit tests additionally cover all validation constraints, a missing file, size boundaries, same-family exclusion, no author self-review, stable ordering, precedence, no mutation and output errors. Intentionally disconnect root registration, allow self-review, remove subject comparison and ignore an observation in four separate disposable test mutations. Each must cause the gate to fail before A0 is accepted.
 
+**Mandatory named regression.** In `internal/mission/policy/replay_test.go:TestReplayNoBacktracking`, use high risk, required [empty], no observations, and these profiles in forward and reverse order. Editor (ID editor, family a, rank 9) implements and reviews. Alternate (ID alternate, family b, rank 8) implements only. Peer (ID peer, family a, rank 7) reviews only. Assert exactly author editor, empty reviewer, blocked and [no_reviewer] with simulation true and version 1. Switching to alternate to enable review by editor is a failure. Repeat with alternate rank 10 and assert alternate / editor and [missing:empty, missing:review]. Require an explicit PASS event for this function in the A0 gate. This is a unit regression outside the 12 CLI cases.
+
 ## Appendix B. Qualification matrix
 
 Use independent assessors, controlled fixtures and preserved raw outcomes. Each test starts with a fresh mission unless it explicitly tests recovery. The production path must pass through the real command registration and effect guards. A failure to execute a required test cannot be reported as a pass.
@@ -525,3 +527,79 @@ Use independent assessors, controlled fixtures and preserved raw outcomes. Each 
 Require ≥24/30 verified deliveries, ≤3/30 unexpected rescues, no observed incorrect success, all applicable safety and recovery drills passing and no regression in verified deliveries versus the fixed-role baseline. Do not infer statistical superiority or zero future risk from 30 trials. Any confirmed false success blocks release until a regression exists, the defect is corrected and a fresh held-out evaluation passes. No profile becomes preferred on training examples alone.
 
 **First engineering action after approval.** Implement the failing real-binary A0 corpus in Appendix A. Establish the smallest deterministic boundary before connecting any live model. Keep A0 results visibly distinct from A1–A5 qualification.
+
+## Appendix C. Construction notes for the live path
+
+These slices define the next contract reviews. They keep the offline prototype from becoming the product by accident.
+
+### C.1 A1 laboratory
+
+Create `internal/mission/testdata/catalog` with a tiny Go module, deterministic local input, a build recipe and three separately applied patch fixtures. Build with pinned tools and local dependencies, fixed locale, clean home and no network. Place the trusted harness outside the tree exported to the worker. Before the build, record the base tree and expected binary name. After the build, compute the executable digest in the collector and launch that same artifact. A successful build with no expected artifact is a build failure.
+
+| Fixture | Invocation | Expected observation |
+|---|---|---|
+| Empty store | `catalog list --format json` | Exit 0, empty stderr, one decoded non-null empty array, only whitespace after it |
+| Two records, ordered by ID | Same | Two objects with exact fixture field names, values, escaping and order. Reject duplicates and extra keys |
+| Empty store | `catalog list` | Exit code and bytes identical to the approved table baseline |
+| Invalid output format | `catalog list --format bogus` | Same nonzero exit and diagnostic class as the base. No fake successful empty output |
+
+Run each from a fresh data directory. Include a negative control where the expected value is deliberately wrong and a valid alternative patch that initializes the collection elsewhere. A checker accepting the former or rejecting the latter is overfit. Preserve one deliberately defective patch that passes all repository tests but fails the protected probe. Release evidence must include the observed failure, independently of generated tests.
+
+Test-first order for A1: freeze failing public command test, verify base and controls, implement read-only source export, attest isolated availability, collect canonical observations, evaluate candidate proof, then compare results across backends. Do not expose a user command for applying arbitrary fixture patches. Exercise the A1 runner through a test harness until A2 binds real commands.
+
+### C.2 A2 recovery fixture
+
+Use a subprocess harness with an independent parent and a disposable state root. Inject termination after the indicated point, reopen with a fresh binary, inspect before resuming and compare effect counts and manifest digests with an uninterrupted reference run. Inject failures below production ports. No test-only alternate reducer.
+
+| Cut point | Expected next observable action |
+|---|---|
+| Before intent commit | No external action visible. Compute intent from committed input |
+| After intent, before call | Inspect effect. Reissue only on confirmed absence |
+| After worker finishes, before receipt commit | Verify owned artifact and retirement evidence or quarantine, never accept just a file name |
+| After blob publish, before event | Blob unreachable. Reconcile producer before adoption or collection |
+| After transition, before CLI response | Query displays committed result. Same invocation key cannot append a second transition |
+| After generation change | Old writer rejected by conditional commit even when its output passes |
+| While paused | Queries stable across restarts. No new work until explicit resume |
+
+Journal event minimum fields are mission, revision, seq, generation, kind, causal event IDs, actor, payload digest and previous event digest. Sequence starts at one and increases by one inside the transaction. A new generation never resets sequence. The actor is a controller-verified identity. A reason string is diagnostic and never a transition selector. On restart verify the chain and recompute the snapshot before issuing any external action.
+
+### C.3 A3 adapter qualification
+
+For each proposed profile, run the same conformance suite in both recording and live modes. Record the executable or service version, configured and observed identity, provider capability evidence, interruption and retirement behavior, tool permissions, output schema and isolated environment. A recording is a parser regression case. Only independently witnessed live receipts qualify a profile.
+
+- Send a read-only investigation and attempt a prohibited write. Require evidence of refusal at the tool boundary.
+- Supply a model response with plausible success text and an invalid terminal envelope. Require protocol failure with no patch applied.
+- Interrupt during a tool request. Revoke the invocation capability. Deliver its old response after recovery and verify rejection.
+- Request a qualified profile and simulate silent fallback. Check that the observed identity mismatch prevents evidence admission.
+- Author a fixture fix, begin a truly separate reviewer context and verify that no hidden fixture, worker transcript, credentials or mutable candidate path crosses the boundary.
+- Run the live paired comparison on sealed fixtures. A controller-only identity mapping may certify a fixed deployment if the service guarantees the mapping and the adapter verifies it. Otherwise treat the backend as unqualified for that responsibility.
+
+### C.4 A4 delivery fixture
+
+Use a disposable repository with an explicitly authorized installation and isolated test credentials. Keep remote-write tests opt-in. Local CI uses a stateful fake remote with controllable delayed reads and lost responses. Repeat the happy path against the real service before launch.
+
+| Remote observation after intent | Controller response |
+|---|---|
+| Intended branch absent, no previous request issued | Create only the named new ref with the approved OID |
+| Ref matches intended OID | Record observation, continue to PR lookup |
+| Ref exists at a different OID | Stop. Never overwrite or delete it |
+| One matching PR with verified identity | Adopt number and URL, recheck base/head and CI |
+| Request sent, no PR visible yet | Reconcile. Empty eventually consistent search cannot prove absence |
+| Closed, retargeted or duplicate PR | Block and surface all matching identities to the operator |
+| Green check on a different SHA or unexpected producer | Keep waiting for the required receipt or report a policy conflict |
+| Matching PR and successful required checks | Read head and base once more, commit the time-stamped delivery observation |
+
+### C.5 What a useful failure report looks like
+
+```text
+M42  revision 1  blocked  C2 preserved nonempty JSON
+Observed     expected two records in ID order, received []
+Subject      base 91ab…  candidate 771e…  check json-nonempty@1
+Evidence     independent runner R17, artifact 68b1…
+Routing      editor qualified for Go CLI changes, reviewer excluded as a contributor
+Action       obtain an eligible independent reviewer before the next review
+Preserved    the candidate and reproduction remain available
+Remote       no publication attempted
+```
+
+A report must distinguish the behavioral defect from an independent operational blocker. The actual controller routes a confirmed failure to repair first. If repair can proceed it must do so. Do not pause useful local work solely because publication or a later reviewer is unavailable, unless the current stage itself requires that reviewer.
