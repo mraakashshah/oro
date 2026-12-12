@@ -97,6 +97,19 @@ esac
 		if want == "reviewed_local" && (got.Generated.Author != route.Author || got.Generated.Reviewer != route.Reviewer || got.Generated.Commit != got.After.Commit) {
 			t.Fatal("wrong approval binding")
 		}
+		if want == "reviewed_local" {
+			replay, err := op.Recheck(ctx, got.ID)
+			if err != nil || replay.Seq != got.Seq {
+				t.Fatal("valid proof failed", err)
+			}
+			drift := op
+			drift.Executor = &machine{}
+			if _, err := drift.Recheck(ctx, got.ID); err == nil {
+				t.Fatal("changed behavior accepted")
+			}
+		} else if _, err := op.Recheck(ctx, got.ID); err == nil {
+			t.Fatal("unverified candidate admitted")
+		}
 		if want == "needs_attention" && got.Generated != nil {
 			t.Fatal("sealed unauthorized edits")
 		}
