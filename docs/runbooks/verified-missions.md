@@ -92,3 +92,53 @@ Exit zero means Oro recorded or retrieved the state. Always inspect `.state`. A 
 State lives under the canonical Oro home in `missions/v1/<checkout-hash>/<id>/`. Keep this directory private and outside Git. It contains the SQLite snapshot history, private checks and any generated repository. Use the same checkout path and Oro home on restart. The recorded result describes the pinned commit at observation time. It makes no freshness claim about a moved branch.
 
 The [design](../plans/2026-12-12-verified-software-factory-design.md) describes further stages, including remote delivery and benchmark qualification. Those stages remain outside this local workflow.
+
+## Test delivery with the synthetic catalog
+
+Only the disposable catalog harness can publish. The local mission stays at `reviewed_local`. A separate file records delivery. Run the offline controls from the Oro root with Python 3.11 or newer.
+
+```bash
+python3 -m unittest discover -s scripts/ci -p test_mission_delivery.py
+```
+
+For a live test, continue the generated example in the same Bash shell. Use an isolated test account with GitHub CLI and SSH access to an empty private repository named `oro-catalog-<suffix>` under that account. Set `repo` to the full owner/name and `rid` to the approved numeric ID. Inspect both commits including author metadata. Keep the mission JSON private. It contains paths and model session IDs.
+
+```bash
+root="$PWD"
+export PATH="$root:$PATH"
+base="$(jq -er '.baseline.commit' "$demo/outcome.json")"
+digest="$(jq -er '.digest' "$demo/outcome.json")"
+git -C "$private" log --format=full --stat "$commit"
+```
+
+Proceed only with permission to publish the exact commits, open a draft and post a result. The initial push requires an absent main branch. Keep one state file in a private directory throughout recovery. Starting with another file loses the record of writes already attempted.
+
+```bash
+: "${repo:?set owner/oro-catalog-suffix}" "${rid:?set repository ID}"
+test "$(gh api "repos/$repo" --jq 'select(.private)|.id')" = "$rid" &&
+  git -C "$demo/catalog" push --force-with-lease=refs/heads/main: "git@github.com:$repo.git" "${base}:refs/heads/main"
+publish_catalog() (
+  pushd "$demo/catalog" >/dev/null || exit 1
+  python3 "$root/scripts/ci/mission_delivery.py" --publish --repo "$repo" --repo-id "$rid" \
+    --base "$base" --head "$commit" --mission "$id" --digest "$digest" \
+    --state "$demo/delivery.json" "$@"
+)
+publish_catalog --lose-response
+publish_catalog
+```
+
+The first call deliberately stops after requesting a PR. The second should find one draft and wait for the status. Inspect the receipt and remote before continuing. Leave unexpected branches and PRs intact. An empty search after a request cannot rule out a delayed write.
+
+Fetch the branch into a new clone and check its exact commit in Docker. Publish success only if the checks pass. This status reports a local run under the owner's identity. It provides no evidence of hosted CI.
+
+```bash
+git clone --single-branch --branch main "git@github.com:$repo.git" "$demo/remote" &&
+  git -C "$demo/remote" fetch origin "refs/heads/oro/$id" &&
+  test "$(git -C "$demo/remote" rev-parse FETCH_HEAD)" = "$commit" &&
+  bash scripts/ci/mission-recheck.sh "$demo/remote" "$base" "$commit" >"$demo/recheck.json" &&
+  gh api "repos/$repo/statuses/$commit" -f state=success -f context=oro/catalog \
+    -f description='Catalog tests and four behavior checks passed in local Docker'
+publish_catalog
+```
+
+Inspect the final receipt and PR URL. Repeat `publish_catalog` with the same grant to recheck the remote. The harness never merges, closes or deletes remote resources.
