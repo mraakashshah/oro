@@ -3,7 +3,7 @@ package app
 import (
 	"context"
 	"errors"
-	"path/filepath"
+
 	"strings"
 
 	"oro/internal/mission/candidate"
@@ -62,7 +62,10 @@ func (l Local) generate(ctx context.Context, s Snapshot) (Snapshot, error) {
 	if err != nil {
 		return l.halt(ctx, s, "author returned invalid or unauthorized replacements")
 	}
-	dir := filepath.Join(l.Root, s.ID, "candidate")
+	if err := (fenced{local: l, id: s.ID, seq: s.Seq}).current(ctx); err != nil {
+		return Snapshot{}, err
+	}
+	dir := s.CandidateDir(l.Root)
 	commit, err := candidate.SealFiles(ctx, l.Repo, s.Plan.Base, dir, changes)
 	if err != nil {
 		return l.halt(ctx, s, "could not seal a distinct approved change")

@@ -33,6 +33,7 @@ type Plan struct {
 
 // Snapshot includes the original proposal and the latest independent results.
 type Snapshot struct {
+	Parent     string          `json:"parent_digest,omitempty"`
 	Prior      string          `json:"prior,omitempty"`
 	Generation int64           `json:"generation,omitempty"`
 	Generated  *Generated      `json:"generated,omitempty"`
@@ -63,7 +64,14 @@ type Local struct {
 }
 
 func (s Snapshot) approval() (string, error) {
-	b, err := json.Marshal([]any{"local-check-v1", s.ID, s.Revision, s.Repo, s.Plan, s.Before})
+	subject := []any{"local-check-v1", s.ID, s.Revision, s.Repo, s.Plan, s.Before}
+	if s.Revision > 1 {
+		if s.Parent == "" {
+			return "", errors.New("missing parent digest")
+		}
+		subject = append(subject, s.Parent)
+	}
+	b, err := json.Marshal(subject)
 	if err != nil {
 		return "", fmt.Errorf("encode approval: %w", err)
 	}
@@ -88,15 +96,19 @@ func (l Local) save(ctx context.Context, s Snapshot) (Snapshot, error) {
 	return s, nil
 }
 
-// Propose reproduces the reported behavior before the candidate can run.
-func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
+func (l Local) prepare(ctx context.Context, p *Plan) error {
 	if len(p.Objective) > 8192 {
-		return Snapshot{}, errors.New("objective exceeds 8192 bytes")
+		return errors.New("objective exceeds 8192 bytes")
 	}
 	if strings.TrimSpace(p.Objective) == "" || (p.Candidate == "") == (p.Route == nil) || p.Base == p.Candidate || len(p.Suite.Checks) == 0 {
-		return Snapshot{}, errors.New("supply an objective, distinct commits and checks")
+		return errors.New("supply an objective, distinct commits and checks")
 	}
-	if err := l.route(ctx, &p); err != nil {
+	return l.route(ctx, p)
+}
+
+// Propose reproduces the reported behavior before the candidate can run.
+func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
+	if err := l.prepare(ctx, &p); err != nil {
 		return Snapshot{}, err
 	}
 	var id [16]byte
@@ -177,6 +189,12 @@ func (l Local) load(ctx context.Context, id string) (Snapshot, error) {
 	if s.Version != 1 || s.ID != id || s.Seq != seq || s.Repo != l.Repo {
 		return Snapshot{}, errors.New("mission identity mismatch")
 	}
+	if s.Digest != "" {
+		want, err := s.approval()
+		if err != nil || s.Digest != want {
+			return Snapshot{}, errors.New("proposal changed")
+		}
+	}
 	return s, nil
 }
 
@@ -205,15 +223,8 @@ func (l Local) Apply(ctx context.Context, id, action string, revision int, diges
 	if action == "cancel" || action == "pause" {
 		return l.control(ctx, s, action)
 	}
-	want, err := s.approval()
-	if err != nil {
-		return Snapshot{}, err
-	}
-	if s.Digest != "" && s.Digest != want {
-		return Snapshot{}, errors.New("proposal changed")
-	}
 	switch {
-	case action == "approve" && s.State == "awaiting_decision" && revision == s.Revision && digest == want:
+	case action == "approve" && s.State == "awaiting_decision" && revision == s.Revision && digest != "" && digest == s.Digest:
 		s.State = "approved"
 		return l.save(ctx, s)
 	case s.canObserve(action):

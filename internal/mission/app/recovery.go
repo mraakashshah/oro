@@ -15,6 +15,19 @@ import (
 // Hold the directory lock across external effects. The journal CAS alone
 // fences stale results but cannot prevent a duplicate container launch.
 func (l Local) start(ctx context.Context, s Snapshot, action string) (Snapshot, error) {
+	return l.locked(ctx, s, func() (Snapshot, error) {
+		if s.State == "paused" {
+			s.State, s.Prior = s.Prior, ""
+			switch s.State {
+			case "approved", "awaiting_decision", "awaiting_review":
+				return l.save(ctx, s)
+			}
+		}
+		return l.advance(ctx, s, action)
+	})
+}
+
+func (l Local) locked(ctx context.Context, s Snapshot, run func() (Snapshot, error)) (Snapshot, error) {
 	dir, err := os.Open(filepath.Join(l.Root, s.ID))
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("open mission directory: %w", err)
@@ -30,14 +43,7 @@ func (l Local) start(ctx context.Context, s Snapshot, action string) (Snapshot, 
 	if current.Seq != s.Seq {
 		return Snapshot{}, errors.New("mission advanced before lock acquisition")
 	}
-	if s.State == "paused" {
-		s.State, s.Prior = s.Prior, ""
-		switch s.State {
-		case "approved", "awaiting_decision", "awaiting_review":
-			return l.save(ctx, s)
-		}
-	}
-	return l.advance(ctx, s, action)
+	return run()
 }
 
 func (l Local) advance(ctx context.Context, s Snapshot, action string) (Snapshot, error) {

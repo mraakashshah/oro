@@ -80,7 +80,7 @@ func Publish(ctx context.Context, l app.Local, g Grant) (Receipt, error) {
 	if s.Revision != g.Revision || s.Digest != g.Digest || (s.State != "reviewed_local" && s.State != "cancelled") {
 		return Receipt{}, errors.New("grant requires exact reviewed mission revision")
 	}
-	candidate := filepath.Join(dir, "candidate")
+	candidate := s.CandidateDir(l.Root)
 	if err := verify(ctx, s, g, candidate); err != nil {
 		return Receipt{}, err
 	}
