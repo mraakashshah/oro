@@ -1,0 +1,208 @@
+// Package app coordinates local evidence collection for owner-supplied candidates.
+package app
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"oro/internal/mission/check"
+	"oro/internal/mission/runner"
+	"oro/internal/mission/store"
+)
+
+// Plan pins both inputs and the environment before requesting approval.
+type Plan struct {
+	Objective string      `json:"objective"`
+	Base      string      `json:"base"`
+	Candidate string      `json:"candidate"`
+	Image     string      `json:"image"`
+	Context   string      `json:"context"`
+	Suite     check.Suite `json:"suite"`
+}
+
+// Snapshot includes the original proposal and the latest independent results.
+type Snapshot struct {
+	Version  int             `json:"version"`
+	ID       string          `json:"id"`
+	Seq      int64           `json:"seq"`
+	Revision int             `json:"revision"`
+	State    string          `json:"state"`
+	Repo     string          `json:"repository"`
+	Digest   string          `json:"digest"`
+	Plan     Plan            `json:"plan"`
+	Before   check.Evidence  `json:"baseline"`
+	After    *check.Evidence `json:"candidate_evidence,omitempty"`
+	Failures []string        `json:"failures"`
+	Blocker  string          `json:"blocker,omitempty"`
+}
+
+type executor interface {
+	Build(context.Context, string, string) (runner.Artifact, error)
+	Test(context.Context, string, string) error
+	Run(context.Context, runner.Artifact, []string, []byte) (runner.Result, error)
+}
+
+// Local binds the journal and execution to a single checkout.
+type Local struct {
+	Root, Repo string
+	Executor   executor
+}
+
+func (l Local) sandbox(p Plan) executor {
+	if l.Executor != nil {
+		return l.Executor
+	}
+	return runner.Docker{Context: p.Context, Image: p.Image}
+}
+
+func (s Snapshot) approval() (string, error) {
+	b, err := json.Marshal([]any{"local-check-v1", s.ID, s.Revision, s.Repo, s.Plan, s.Before})
+	if err != nil {
+		return "", fmt.Errorf("encode approval: %w", err)
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(b)), nil
+}
+
+func (l Local) save(ctx context.Context, s Snapshot) (Snapshot, error) {
+	seq := s.Seq
+	s.Seq++
+	b, err := json.Marshal(s)
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("snapshot: %w", err)
+	}
+	if seq == 0 {
+		err = store.Create(ctx, l.Root, s.ID, b)
+	} else {
+		err = store.Commit(ctx, l.Root, s.ID, seq, b)
+	}
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("record %s (%s): %w", s.ID, s.State, err)
+	}
+	return s, nil
+}
+
+// Propose reproduces the reported behavior before the candidate can run.
+func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
+	if strings.TrimSpace(p.Objective) == "" || p.Candidate == "" || p.Base == p.Candidate || len(p.Suite.Checks) == 0 {
+		return Snapshot{}, errors.New("supply an objective, distinct commits and checks")
+	}
+	var id [16]byte
+	if _, err := rand.Read(id[:]); err != nil {
+		return Snapshot{}, fmt.Errorf("mission identity: %w", err)
+	}
+	s := Snapshot{Version: 1, ID: fmt.Sprintf("%x", id), Revision: 1, State: "reproducing", Repo: l.Repo, Plan: p, Failures: []string{}}
+	saved, err := l.save(ctx, s)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	return l.observe(ctx, saved, true)
+}
+
+func (l Local) observe(ctx context.Context, s Snapshot, base bool) (Snapshot, error) {
+	d := l.sandbox(s.Plan)
+	oid := s.Plan.Candidate
+	if base {
+		oid = s.Plan.Base
+	}
+	art, err := d.Build(ctx, l.Repo, oid)
+	if err == nil && !base {
+		err = d.Test(ctx, l.Repo, oid)
+	}
+	var e check.Evidence
+	if err == nil {
+		e, err = s.Plan.Suite.Observe(ctx, d, art, base)
+	}
+	if err != nil {
+		s.State = "blocked"
+		s.Blocker = err.Error()
+		return l.save(context.WithoutCancel(ctx), s)
+	}
+	s.Failures = e.Failures
+	if base {
+		s.Before = e
+		s.State = "awaiting_decision"
+		s.Digest, err = s.approval()
+		if err != nil {
+			return Snapshot{}, err
+		}
+	} else {
+		s.After = &e
+		s.State = "awaiting_review"
+	}
+	if len(e.Failures) > 0 {
+		s.State = "refuted"
+	}
+	return l.save(ctx, s)
+}
+
+func (l Local) load(ctx context.Context, id string) (Snapshot, error) {
+	seq, b, err := store.Load(ctx, l.Root, id)
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("load mission: %w", err)
+	}
+	var s Snapshot
+	if err := json.Unmarshal(b, &s); err != nil {
+		return Snapshot{}, fmt.Errorf("snapshot: %w", err)
+	}
+	if s.Version != 1 || s.ID != id || s.Seq != seq || s.Repo != l.Repo {
+		return Snapshot{}, errors.New("mission identity mismatch")
+	}
+	return s, nil
+}
+
+func (s Snapshot) canObserve(action string) bool {
+	switch action {
+	case "run":
+		return s.State == "approved"
+	case "resume":
+		return s.State == "blocked"
+	case "verify":
+		return s.State == "awaiting_review" || s.State == "refuted"
+	default:
+		return false
+	}
+}
+
+// Apply performs one checked transition against the last committed sequence.
+func (l Local) Apply(ctx context.Context, id, action string, revision int, digest string) (Snapshot, error) {
+	s, err := l.load(ctx, id)
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if action == "status" || action == "inspect" {
+		return s, nil
+	}
+	want, err := s.approval()
+	if err != nil {
+		return Snapshot{}, err
+	}
+	if s.Digest != "" && s.Digest != want {
+		return Snapshot{}, errors.New("proposal changed")
+	}
+	switch {
+	case action == "approve" && s.State == "awaiting_decision" && revision == s.Revision && digest == want:
+		s.State = "approved"
+		return l.save(ctx, s)
+	case s.canObserve(action):
+		base := s.Digest == "" || len(s.Before.Failures) > 0
+		s.State = "validating"
+		if base {
+			s.State = "reproducing"
+		}
+		s.Blocker = ""
+		s.After = nil
+		s.Failures = []string{}
+		saved, err := l.save(ctx, s)
+		if err != nil {
+			return Snapshot{}, err
+		}
+		return l.observe(ctx, saved, base)
+	default:
+		return Snapshot{}, fmt.Errorf("refused %s at %s: check state, revision and digest", action, s.State)
+	}
+}
