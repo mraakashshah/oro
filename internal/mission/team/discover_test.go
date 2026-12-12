@@ -60,6 +60,7 @@ func TestDiscover(t *testing.T) {
 	} {
 		script := `#!/bin/sh
 input=$(cat)
+case "$input" in Design*'Allowed paths: ["left.go","right.go"]'*) ;; Design*) exit 7;; esac
 case "$input" in *PRIVATE*) exit 1;; esac
 case "$input" in *LEFT*RIGHT*) ;; *) exit 2;; esac
 case "${10}-$input" in
