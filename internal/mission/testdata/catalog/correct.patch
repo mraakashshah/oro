@@ -1,0 +1,11 @@
+--- a/main.go
++++ b/main.go
+@@ -23,7 +23,7 @@
+ 		fmt.Fprintln(errOut, "invalid input")
+ 		return 1
+ 	}
+-	var rows []item
++	rows := make([]item, 0, len(data))
+ 	rows = append(rows, data...)
+ 	switch {
+ 	case slices.Equal(args, []string{"list", "--format", "json"}):

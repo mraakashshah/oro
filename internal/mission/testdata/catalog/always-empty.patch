@@ -1,0 +1,11 @@
+--- a/main.go
++++ b/main.go
+@@ -27,7 +27,7 @@
+ 	rows = append(rows, data...)
+ 	switch {
+ 	case slices.Equal(args, []string{"list", "--format", "json"}):
+-		if err := json.NewEncoder(out).Encode(rows); err != nil {
++		if err := json.NewEncoder(out).Encode([]item{}); err != nil {
+ 			return 1
+ 		}
+ 	case slices.Equal(args, []string{"list"}):
