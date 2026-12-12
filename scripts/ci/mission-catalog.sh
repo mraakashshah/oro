@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C GOPROXY=off
+: "${ORO_MISSION_TEST_CONTEXT:?set an explicit trusted Docker context}"
+: "${ORO_MISSION_TEST_IMAGE:?set a pinned local Linux Go image ID}"
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/mission-catalog.XXXXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
+tmp=$(realpath "$tmp")
+fixture="$PWD/internal/mission/testdata/catalog"
+make stage-assets
+go build -o "$tmp/oro" ./cmd/oro
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR ORO_PROJECT ORO_DB_PATH
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export ORO_HOME="$tmp/home"
+mkdir -m 700 "$ORO_HOME"
+export PATH="$tmp:$PATH"
+
+snapshot() {
+	git symbolic-ref HEAD
+	git rev-parse HEAD
+	git ls-files --stage
+	git status --porcelain --untracked-files=all
+	git hash-object main.go main_test.go go.mod note
+}
+
+exercise() (
+	local variant=$1 expected=$2 base candidate proposal id digest status
+	mkdir "$tmp/$variant"
+	cd "$tmp/$variant"
+	cp "$fixture/base/"* .
+	git init -q
+	git config user.email lab@example.org
+	git config user.name Lab
+	git add .
+	git commit -qm base
+	base=$(git rev-parse HEAD)
+	git apply "$fixture/$variant.patch"
+	git commit -qam "$variant"
+	candidate=$(git rev-parse HEAD)
+
+	printf 'invalid unstaged Go source\n' >>main.go
+	printf '// staged change\n' >>main_test.go
+	git add main_test.go
+	printf 'untracked\n' >note
+	snapshot >"$tmp/before"
+
+	proposal=$(oro build 'Return an empty JSON array for empty catalogs and preserve all other output' \
+		--base "$base" --candidate "$candidate" --checks "$fixture/checks.json" \
+		--context "$ORO_MISSION_TEST_CONTEXT" --image "$ORO_MISSION_TEST_IMAGE")
+	jq -e '.state == "awaiting_decision" and .revision == 1' <<<"$proposal" >/dev/null
+	id=$(jq -er '.id | select(type == "string" and length > 0)' <<<"$proposal")
+	digest=$(jq -er '.digest | select(type == "string" and length > 0)' <<<"$proposal")
+	if oro mission approve "$id" --revision 1 --digest "$(printf '%064d' 0)" >"$tmp/stale" 2>"$tmp/reason"; then
+		echo "Accepted a stale approval" >&2
+		exit 1
+	else
+		status=$?
+		[[ $status == 1 && ! -s "$tmp/stale" && -s "$tmp/reason" ]]
+	fi
+	oro mission status "$id" | jq -e '.state == "awaiting_decision"' >/dev/null
+	oro mission approve "$id" --revision 1 --digest "$digest" | jq -e '.state == "approved"' >/dev/null
+	for action in run status inspect; do
+		oro mission "$action" "$id" | jq -es --arg id "$id" --arg state "$expected" '
+			length == 1 and (.[0] | .id == $id and .state == $state
+				and ($state != "refuted" or (.failures | index("nonempty") != null)))
+			or error("unexpected mission result: \(.)")' >/dev/null
+	done
+	snapshot >"$tmp/after"
+	diff -u "$tmp/before" "$tmp/after"
+	echo "$variant: $expected, approval bound to digest, dirty checkout intact"
+)
+
+exercise correct awaiting_review
+exercise always-empty refuted

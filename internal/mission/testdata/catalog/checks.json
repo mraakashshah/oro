@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "checks": [
+    {
+      "id": "empty",
+      "args": [
+        "list",
+        "--format",
+        "json"
+      ],
+      "stdin": "[]",
+      "base": {
+        "exit": 0,
+        "stdout": "null\n",
+        "stderr": ""
+      },
+      "want": {
+        "exit": 0,
+        "stdout": "[]\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "nonempty",
+      "args": [
+        "list",
+        "--format",
+        "json"
+      ],
+      "stdin": "[{\"id\":1,\"name\":\"x\\\"y\"},{\"id\":2,\"name\":\"two\"}]",
+      "base": {
+        "exit": 0,
+        "stdout": "[{\"id\":1,\"name\":\"x\\\"y\"},{\"id\":2,\"name\":\"two\"}]\n",
+        "stderr": ""
+      },
+      "want": {
+        "exit": 0,
+        "stdout": "[{\"id\":1,\"name\":\"x\\\"y\"},{\"id\":2,\"name\":\"two\"}]\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "table",
+      "args": [
+        "list"
+      ],
+      "stdin": "[]",
+      "base": {
+        "exit": 0,
+        "stdout": "ID\tNAME\n",
+        "stderr": ""
+      },
+      "want": {
+        "exit": 0,
+        "stdout": "ID\tNAME\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "bogus",
+      "args": [
+        "list",
+        "--format",
+        "bogus"
+      ],
+      "stdin": "[]",
+      "base": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "unknown format\n"
+      },
+      "want": {
+        "exit": 2,
+        "stdout": "",
+        "stderr": "unknown format\n"
+      }
+    }
+  ]
+}
