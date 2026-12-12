@@ -110,3 +110,12 @@ func TestLiveClaude(t *testing.T) {
 		t.Logf("%s: %s", got.Model, got.Text)
 	}
 }
+
+func TestThinkingProgress(t *testing.T) {
+	progress := `{"type":"system","subtype":"thinking_tokens","session_id":"session","estimated_tokens":1,"estimated_tokens_delta":1}`
+	fakeClaude(t, "printf '%s' '"+strings.Replace(stream, response, progress+"\n"+response, 1)+"'")
+	got, err := provider.Invoke(t.Context(), sonnet, "hello")
+	if err != nil || got.Text != "READY" {
+		t.Fatalf("progress affected response: %+v %v", got, err)
+	}
+}

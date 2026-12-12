@@ -92,6 +92,11 @@ func parse(model string, data []byte) (Receipt, error) {
 			return Receipt{}, errors.New("invalid model session sequence")
 		}
 		switch e.Type {
+		case "system":
+			if e.Subtype != "thinking_tokens" {
+				return Receipt{}, errors.New("unexpected system event")
+			}
+			continue
 		case "rate_limit_event":
 			continue
 		case "assistant":
