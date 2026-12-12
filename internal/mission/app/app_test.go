@@ -16,6 +16,7 @@ type machine struct {
 	offline bool
 }
 
+func (m *machine) CheckIdle(context.Context, string) error { return nil }
 func (m *machine) Build(_ context.Context, _, oid string) (runner.Artifact, error) {
 	if m.offline {
 		return runner.Artifact{}, errors.New("no daemon")
@@ -65,6 +66,12 @@ func TestLocalMission(t *testing.T) {
 			}
 			if out == "[]" && got.State != "awaiting_review" || out == "null" && (got.State != "refuted" || len(got.Failures) != 1) {
 				t.Fatalf("%+v", got)
+			}
+			if got.State == "refuted" {
+				d.output = "[]"
+				if _, err := op.Apply(ctx, m.ID, "verify", 0, ""); err == nil {
+					t.Fatal("refutation was cleared by retry")
+				}
 			}
 			read, err := op.Apply(ctx, m.ID, "status", 0, "")
 			if err != nil || read.Seq != got.Seq || read.State != got.State {

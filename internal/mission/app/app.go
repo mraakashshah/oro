@@ -53,13 +53,6 @@ type Local struct {
 	Executor   executor
 }
 
-func (l Local) sandbox(p Plan) executor {
-	if l.Executor != nil {
-		return l.Executor
-	}
-	return runner.Docker{Context: p.Context, Image: p.Image}
-}
-
 func (s Snapshot) approval() (string, error) {
 	b, err := json.Marshal([]any{"local-check-v1", s.ID, s.Revision, s.Repo, s.Plan, s.Before})
 	if err != nil {
@@ -100,44 +93,55 @@ func (l Local) Propose(ctx context.Context, p Plan) (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
-	return l.observe(ctx, saved, true)
+	return l.start(ctx, saved, "propose")
 }
 
 func (l Local) observe(ctx context.Context, s Snapshot, base bool) (Snapshot, error) {
-	d := l.sandbox(s.Plan)
+	d := l.sandbox(s)
 	oid := s.Plan.Candidate
 	if base {
 		oid = s.Plan.Base
 	}
+	stage := "sandbox build"
 	art, err := d.Build(ctx, l.Repo, oid)
 	if err == nil && !base {
+		stage = "repository tests"
 		err = d.Test(ctx, l.Repo, oid)
 	}
 	var e check.Evidence
 	if err == nil {
+		stage = "behavior checks"
 		e, err = s.Plan.Suite.Observe(ctx, d, art, base)
+	}
+	if e.Results != nil {
+		s.Failures = e.Failures
+		if base {
+			s.Before = e
+		} else {
+			s.After = &e
+		}
 	}
 	if err != nil {
 		s.State = "blocked"
-		s.Blocker = err.Error()
+		s.Blocker = stage + " incomplete"
+		if len(e.Failures) > 0 {
+			s.State = "refuted"
+		}
 		return l.save(context.WithoutCancel(ctx), s)
 	}
-	s.Failures = e.Failures
 	if base {
-		s.Before = e
 		s.State = "awaiting_decision"
 		s.Digest, err = s.approval()
 		if err != nil {
 			return Snapshot{}, err
 		}
 	} else {
-		s.After = &e
 		s.State = "awaiting_review"
 	}
 	if len(e.Failures) > 0 {
 		s.State = "refuted"
 	}
-	return l.save(ctx, s)
+	return l.save(context.WithoutCancel(ctx), s)
 }
 
 func (l Local) load(ctx context.Context, id string) (Snapshot, error) {
@@ -160,9 +164,9 @@ func (s Snapshot) canObserve(action string) bool {
 	case "run":
 		return s.State == "approved"
 	case "resume":
-		return s.State == "blocked"
+		return s.State == "blocked" || s.State == "reproducing" || s.State == "validating"
 	case "verify":
-		return s.State == "awaiting_review" || s.State == "refuted"
+		return s.State == "awaiting_review"
 	default:
 		return false
 	}
@@ -189,19 +193,7 @@ func (l Local) Apply(ctx context.Context, id, action string, revision int, diges
 		s.State = "approved"
 		return l.save(ctx, s)
 	case s.canObserve(action):
-		base := s.Digest == "" || len(s.Before.Failures) > 0
-		s.State = "validating"
-		if base {
-			s.State = "reproducing"
-		}
-		s.Blocker = ""
-		s.After = nil
-		s.Failures = []string{}
-		saved, err := l.save(ctx, s)
-		if err != nil {
-			return Snapshot{}, err
-		}
-		return l.observe(ctx, saved, base)
+		return l.start(ctx, s, action)
 	default:
 		return Snapshot{}, fmt.Errorf("refused %s at %s: check state, revision and digest", action, s.State)
 	}
