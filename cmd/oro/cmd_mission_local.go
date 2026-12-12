@@ -1,0 +1,109 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+
+	"oro/internal/mission/app"
+	"oro/internal/mission/check"
+
+	"github.com/spf13/cobra"
+)
+
+func localMission() (app.Local, error) {
+	repo, err := os.Getwd()
+	if err != nil {
+		return app.Local{}, fmt.Errorf("repository: %w", err)
+	}
+	repo, err = filepath.EvalSymlinks(repo)
+	if err != nil {
+		return app.Local{}, fmt.Errorf("repository: %w", err)
+	}
+	home, err := resolveOroHome()
+	if err != nil {
+		return app.Local{}, err
+	}
+	if !filepath.IsAbs(home) || storageRootInWorktree(home) {
+		return app.Local{}, errors.New("ORO_HOME must be absolute and outside any worktree")
+	}
+	if err := os.MkdirAll(home, 0o700); err != nil {
+		return app.Local{}, fmt.Errorf("state directory: %w", err)
+	}
+	paths, err := ResolveStoragePaths(home)
+	if err != nil {
+		return app.Local{}, err
+	}
+	root := filepath.Join(paths.OroHome, "missions", "v1", computePathHash(repo))
+	return app.Local{Repo: repo, Root: root}, nil
+}
+
+func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
+	if err != nil {
+		return err
+	}
+	if err := json.NewEncoder(cmd.OutOrStdout()).Encode(s); err != nil {
+		return fmt.Errorf("mission response: %w", err)
+	}
+	return nil
+}
+
+func newBuildCmd() *cobra.Command {
+	var p app.Plan
+	var file string
+	cmd := &cobra.Command{
+		Use: "build OBJECTIVE", Short: "Reproduce a Go CLI issue before checking a proposed commit", Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			oid := regexp.MustCompile("^[0-9a-f]{40}([0-9a-f]{24})?$")
+			if !oid.MatchString(p.Base) || !oid.MatchString(p.Candidate) || p.Image == "" || p.Context == "" || file == "" {
+				return errors.New("supply --base and --candidate full commit IDs, --checks, --context and --image")
+			}
+			data, err := readReplayCase(file)
+			if err != nil {
+				return err
+			}
+			p.Suite, err = check.Parse(data)
+			if err != nil {
+				return fmt.Errorf("invalid checks: %w", err)
+			}
+			p.Objective = args[0]
+			l, err := localMission()
+			if err != nil {
+				return err
+			}
+			s, err := l.Propose(cmd.Context(), p)
+			return missionResponse(cmd, s, err)
+		},
+	}
+	f := cmd.Flags()
+	f.StringVar(&p.Base, "base", "", "Full base commit ID")
+	f.StringVar(&p.Candidate, "candidate", "", "Full proposed commit ID")
+	f.StringVar(&p.Context, "context", "", "Trusted local Docker context")
+	f.StringVar(&p.Image, "image", "", "Local Go Alpine image ID including sha256 prefix")
+	f.StringVar(&file, "checks", "", "Path to owner-approved behavior checks")
+	return cmd
+}
+
+func missionAction(action, short string) *cobra.Command {
+	var revision int
+	var digest string
+	cmd := &cobra.Command{
+		Use: action + " ID", Short: short, Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			l, err := localMission()
+			if err != nil {
+				return err
+			}
+			s, err := l.Apply(cmd.Context(), args[0], action, revision, digest)
+			return missionResponse(cmd, s, err)
+		},
+	}
+	if action == "approve" {
+		cmd.Flags().IntVar(&revision, "revision", 0, "Reviewed proposal revision")
+		cmd.Flags().StringVar(&digest, "digest", "", "Reviewed proposal digest")
+	}
+	return cmd
+}

@@ -34,6 +34,7 @@ func rootSubcommands(root *cobra.Command) []*cobra.Command {
 	return []*cobra.Command{
 		newInitCmd(),
 		newMissionCmd(),
+		newBuildCmd(),
 		newSetupCmd(),
 		newStartCmd(),
 		newAttachCmd(),

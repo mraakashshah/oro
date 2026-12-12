@@ -12,7 +12,14 @@ import (
 
 func newMissionCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "mission", Short: "Inspect mission routing and verification"}
-	cmd.AddCommand(newMissionReplayCmd())
+	cmd.AddCommand(newMissionReplayCmd(),
+		missionAction("approve", "Approve an exact proposal"),
+		missionAction("run", "Test the approved candidate in isolation"),
+		missionAction("status", "Read the latest local snapshot"),
+		missionAction("inspect", "Inspect the proposal and evidence"),
+		missionAction("resume", "Retry a blocked local check"),
+		missionAction("verify", "Recheck the pinned commit"),
+	)
 	return cmd
 }
 
