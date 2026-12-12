@@ -91,3 +91,13 @@ func TestMissionReviseUsage(t *testing.T) {
 		}
 	}
 }
+
+func TestMissionRepairUsage(t *testing.T) {
+	out, _, err := executeCommand("build", "--help")
+	if err != nil || !strings.Contains(out, "--repair") {
+		t.Fatal(out, err)
+	}
+	if _, _, err = executeCommand("build", "fix", "--candidate", "external", "--repair"); err == nil || !strings.Contains(err.Error(), "model settings") {
+		t.Fatal(err)
+	}
+}

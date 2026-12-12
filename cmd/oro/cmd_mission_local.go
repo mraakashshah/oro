@@ -114,6 +114,7 @@ func newBuildCmd() *cobra.Command {
 	f.StringSliceVar(&p.Files, "generate-files", nil, "After approval, share and edit only these comma-separated Go paths")
 	f.StringVar(&cohort, "cohort", "", "Frozen owner-reviewed paired route evaluation JSON")
 	f.StringVar(&p.Risk, "risk", "", "Generation risk (ordinary or high). High requires independent families")
+	f.BoolVar(&p.Repair, "repair", false, "Authorize one fresh author session after confirmed behavior failure")
 	f.BoolVar(&generate, "generate-main", false, "After approval, send objective and main.go to Claude for ordinary Go CLI fixes and independent review")
 	f.StringVar(&p.Base, "base", "", "Full base commit ID")
 	f.StringVar(&p.Candidate, "candidate", "", "Full proposed commit ID")
@@ -150,7 +151,7 @@ func missionGeneration(p *app.Plan, main bool, cohort string) error {
 		return errors.New("choose exactly one of --generate-main, --generate-files or --candidate")
 	}
 	if !main && !files {
-		if cohort != "" || p.Risk != "" {
+		if p.Repair || cohort != "" || p.Risk != "" {
 			return errors.New("model settings require generation")
 		}
 		return nil
