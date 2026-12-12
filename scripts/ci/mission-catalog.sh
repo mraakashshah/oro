@@ -63,8 +63,17 @@ exercise() (
 		echo 'Live model patch independently tested and reviewed, original checkout unchanged'
 		return
 	fi
-	git apply "$fixture/$variant.patch"
-	git commit -qam "$variant"
+	case "$variant" in
+	crash)
+		sed '/var rows /i\
+        if len(data) == 0 && len(args) == 3 { panic("fixture") }
+' main.go >changed
+		mv changed main.go
+		;;
+	noop) : ;;
+	*) git apply "$fixture/$variant.patch" ;;
+	esac
+	git commit --allow-empty -qam "$variant"
 	candidate=$(git rev-parse HEAD)
 
 	printf 'invalid unstaged Go source\n' >>main.go
@@ -89,9 +98,12 @@ exercise() (
 	oro mission status "$id" | jq -e '.state == "awaiting_decision"' >/dev/null
 	oro mission approve "$id" --revision 1 --digest "$digest" | jq -e '.state == "approved"' >/dev/null
 	for action in run status inspect; do
-		oro mission "$action" "$id" | jq -es --arg id "$id" --arg state "$expected" '
+		oro mission "$action" "$id" | jq -es --arg id "$id" --arg state "$expected" --arg variant "$variant" '
 			length == 1 and (.[0] | .id == $id and .state == $state
-				and ($state != "refuted" or (.failures | index("nonempty") != null)))
+				and (if $variant=="noop" then .findings.empty=="unchanged_behavior"
+                 elif $variant=="crash" then .findings.empty=="unexpected_exit"
+                 elif $variant=="always-empty" then .findings.nonempty=="output_mismatch"
+                 else .failures==[] end))
 			or error("unexpected mission result: \(.)")' >/dev/null
 	done
 	snapshot >"$tmp/after"
@@ -101,5 +113,7 @@ exercise() (
 
 exercise correct awaiting_review
 exercise always-empty refuted
+exercise noop refuted
+exercise crash refuted
 
 if [[ ${ORO_MISSION_LIVE:-} == 1 ]]; then exercise live reviewed_local; fi

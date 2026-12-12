@@ -126,3 +126,24 @@ func TestMissionDeliveryStatus(t *testing.T) {
 		t.Fatal(out, err)
 	}
 }
+
+func TestMissionFindings(t *testing.T) {
+	s := app.Snapshot{Plan: app.Plan{Suite: check.Suite{Checks: []check.Probe{{ID: "empty", Stdin: "secret", Want: check.Output{Exit: 0}}}}},
+		Before: check.Evidence{Results: map[string]check.Result{"empty": {Stdout: "original"}}}}
+	for _, tc := range []struct {
+		result check.Result
+		reason string
+	}{
+		{check.Result{Stdout: "original"}, "unchanged_behavior"},
+		{check.Result{Exit: 2}, "unexpected_exit"},
+		{check.Result{Stdout: "other"}, "output_mismatch"},
+	} {
+		s.After = &check.Evidence{Failures: []string{"empty"}, Results: map[string]check.Result{"empty": tc.result}}
+		var b bytes.Buffer
+		cmd := newMissionCmd()
+		cmd.SetOut(&b)
+		if err := missionResponse(cmd, s, nil); err != nil || strings.Contains(b.String(), "secret") || !strings.Contains(b.String(), tc.reason) {
+			t.Fatal(tc.reason, err)
+		}
+	}
+}

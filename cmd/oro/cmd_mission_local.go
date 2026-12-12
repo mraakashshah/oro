@@ -61,12 +61,14 @@ func missionResponse(cmd *cobra.Command, s app.Snapshot, err error) error {
 }
 
 func writeMission(cmd *cobra.Command, s app.Snapshot, r *app.Publication) error {
+	findings := missionFindings(s)
 	s.Plan.Suite.Checks = nil
 	s.Plan.Cohort = nil
 	if err := json.NewEncoder(cmd.OutOrStdout()).Encode(struct {
 		app.Snapshot
-		Delivery *app.Publication `json:"delivery,omitempty"`
-	}{s, r}); err != nil {
+		Delivery *app.Publication  `json:"delivery,omitempty"`
+		Findings map[string]string `json:"findings,omitempty"`
+	}{s, r, findings}); err != nil {
 		return fmt.Errorf("mission response: %w", err)
 	}
 	return nil
@@ -185,4 +187,31 @@ func missionGeneration(p *app.Plan, main bool, cohort string) error {
 		return fmt.Errorf("decode cohort: %w", err)
 	}
 	return nil
+}
+
+func missionFindings(s app.Snapshot) map[string]string {
+	if s.After == nil || len(s.After.Failures) == 0 {
+		return nil
+	}
+	findings := map[string]string{}
+	for _, id := range s.After.Failures {
+		got, ok := s.After.Results[id]
+		if !ok {
+			continue
+		}
+		for _, p := range s.Plan.Suite.Checks {
+			if p.ID != id {
+				continue
+			}
+			switch {
+			case got == s.Before.Results[id]:
+				findings[id] = "unchanged_behavior"
+			case got.Exit != p.Want.Exit:
+				findings[id] = "unexpected_exit"
+			default:
+				findings[id] = "output_mismatch"
+			}
+		}
+	}
+	return findings
 }
