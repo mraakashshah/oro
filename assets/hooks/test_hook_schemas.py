@@ -475,3 +475,48 @@ class TestOroSearchHookSchema:
         r = _run_hook([oro_search_hook_binary], _codex_pre_tool_use("Read", "/nonexistent/file.go"))
         assert r.returncode == 0
         assert json.loads(r.stdout) == {}
+
+
+@pytest.mark.parametrize(
+    ("script", "tool", "arguments"),
+    [
+        ("no_cd_guard", "Bash", {"command": "cd archive/yap/reference; ls"}),
+        ("enforce_worktree_writes", "Edit", {"file_path": "archive/yap/reference/REFERENCE.md"}),
+        ("worktree_guard", "Bash", {"command": "git worktree remove ."}),
+        ("rebase_worktree_guard", "Bash", {"command": "git rebase base topic"}),
+        ("destructive_command_guard", "Bash", {"command": "git reset --hard HEAD"}),
+    ],
+)
+def test_pre_tool_denials_explain_decision(script, tool, arguments, tmp_path, monkeypatch):
+    """Check the actual JSON consumed by Codex, including the nested reason."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("ORO_ALLOW_MAIN_WRITES", raising=False)
+    subprocess.run(["git", "init", "-q", "-b", "topic"], check=True)
+    payload = {**_codex_pre_tool_use(tool), "tool_input": arguments, "cwd": str(tmp_path)}
+    result = _run_hook([sys.executable, str(HOOKS_DIR / f"{script}.py")], payload)
+    assert result.returncode == 0, result.stderr
+    output = json.loads(result.stdout)
+    decision = output["hookSpecificOutput"]
+    assert decision["hookEventName"] == "PreToolUse"
+    assert decision["permissionDecision"] == "deny"
+    assert decision["permissionDecisionReason"].strip()
+    assert decision["permissionDecisionReason"] == output["systemMessage"]
+
+
+def test_session_start_without_pyyaml(tmp_path, monkeypatch):
+    """A system interpreter without site packages can still start a session."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ORO_HOME", str(tmp_path))
+    monkeypatch.setenv("ORO_ROLE", "manager")
+    monkeypatch.delenv("ORO_WORKER", raising=False)
+    monkeypatch.setenv("PATH", "")
+    handoff = tmp_path / "panes/manager/handoff.yaml"
+    handoff.parent.mkdir(parents=True)
+    handoff.write_text("goal: preserved")
+    result = _run_hook([sys.executable, "-I", "-S", str(HOOKS_DIR / "session_start_extras.py")], _codex_session_start())
+    assert result.returncode == 0, result.stderr
+    output = json.loads(result.stdout)["hookSpecificOutput"]
+    assert output["hookEventName"] == "SessionStart"
+    assert output["additionalContext"]
+    assert "goal: preserved" not in output["additionalContext"]
+    assert handoff.read_text() == "goal: preserved"

@@ -25,8 +25,6 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-import yaml
-
 
 def oro_home():
     """Return ORO_HOME or default ~/.oro."""
@@ -382,7 +380,13 @@ def pane_handoff(role: str, panes_dir: str = PANES_DIR) -> str:
     except OSError:
         return ""
 
-    # Validate YAML structure (must parse without error)
+    # System Python may lack PyYAML. Leave the handoff for a later session.
+    try:
+        import yaml
+    except ImportError:
+        print(f"warning: PyYAML unavailable, skipping pane handoff {handoff_file}", file=sys.stderr)
+        return ""
+
     try:
         list(yaml.safe_load_all(content))
     except Exception:

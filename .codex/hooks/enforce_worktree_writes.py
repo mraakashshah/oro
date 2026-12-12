@@ -209,10 +209,11 @@ def main() -> None:
     if result is None:
         return
 
-    message = result.pop("message", "")
+    message = result.pop("message")
     output = {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
+            "permissionDecisionReason": message,
             **result,
         },
         "systemMessage": message,
