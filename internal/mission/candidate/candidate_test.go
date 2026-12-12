@@ -128,3 +128,44 @@ func TestDestinationOutsideCaller(t *testing.T) {
 		}
 	}
 }
+
+func TestFiles(t *testing.T) {
+	ctx := t.Context()
+	repo, _ := fixture(t)
+	if err := os.MkdirAll(filepath.Join(repo, "internal", "calc"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	const nested = "internal/calc/calc.go"
+	write(t, repo, nested, "package calc\n")
+	base := commit(t, repo)
+	write(t, repo, nested, "dirty")
+	names := []string{"main.go", nested}
+	files, err := candidate.OriginalFiles(ctx, repo, base, names)
+	if err != nil || len(files) != 2 || files[nested] != "package calc\n" || files["main.go"] != "package main\n" {
+		t.Fatalf("%v %v", files, err)
+	}
+	for _, invalid := range [][]string{nil, {"main.go", "main.go"}, {"go.mod"}, {"main_test.go"}, {"../main.go"}, {"other.go"}} {
+		if _, err := candidate.OriginalFiles(ctx, repo, base, invalid); err == nil {
+			t.Fatalf("exposed %v", invalid)
+		}
+	}
+	dst := filepath.Join(t.TempDir(), "candidate")
+	for _, invalid := range []map[string]string{nil, files, {"main_test.go": "package main\n"}, {"../main.go": "bad"}, {"new.go": "bad"}} {
+		if _, err := candidate.SealFiles(ctx, repo, base, dst, invalid); err == nil {
+			t.Fatalf("accepted %v", invalid)
+		}
+	}
+	files[nested] += "const N = 7\n"
+	files["main.go"] += "func main() {}\n"
+	id, err := candidate.SealFiles(ctx, repo, base, dst, files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := git(t, dst, "diff", "--name-only", base, id); got != nested+"\nmain.go" {
+		t.Fatal(got)
+	}
+	if git(t, dst, "rev-parse", "HEAD^") != base || git(t, dst, "show", "HEAD:"+nested) != "package calc\nconst N = 7" {
+		t.Fatal("wrong nested commit")
+	}
+	git(t, dst, "fsck", "--full")
+}
