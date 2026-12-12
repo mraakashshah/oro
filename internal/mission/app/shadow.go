@@ -178,6 +178,8 @@ func (l Local) shadowAttempt(ctx context.Context, p Plan, route policy.Route) (S
 	s.Plan.Route = &route
 	s.Plan.Decision.Route = route
 	s.Plan.Decision.Basis = "shadow"
+	s.Parent = s.Digest
+	s.Generation++
 	s.Revision++
 	s.Digest, err = s.approval()
 	if err != nil {
