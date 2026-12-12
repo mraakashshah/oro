@@ -92,7 +92,7 @@ func parse(model string, data []byte) (Receipt, error) {
 			return Receipt{}, errors.New("invalid model session sequence")
 		}
 		switch {
-		case e.Type == "rate_limit_event", e.Type == "system" && e.Subtype == "thinking_tokens":
+		case e.progress():
 			continue
 		case e.Type == "assistant":
 			if err := e.collect(model, &text); err != nil {
@@ -111,6 +111,10 @@ func parse(model string, data []byte) (Receipt, error) {
 		return Receipt{}, errors.New("incomplete model response")
 	}
 	return receipt, nil
+}
+
+func (e *event) progress() bool {
+	return e.Type == "rate_limit_event" || (e.Type == "system" && e.Subtype == "thinking_tokens")
 }
 
 func (e *event) initialized(model string) bool {
