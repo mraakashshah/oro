@@ -100,6 +100,24 @@ Replace `--generate-main` with `--candidate FULL_COMMIT_ID` at proposal time. Su
 
 The check file contains version 1 and 1–64 uniquely named probes. Each probe supplies argument strings, standard input, the expected base process result and the desired result. Include exact exit codes, stdout and stderr, including newlines. At least one expectation must change. Keep the complete JSON file within 65,536 bytes. A base mismatch refutes the reproduction. A candidate mismatch refutes the proposed fix.
 
+## Test a package from a larger repository
+
+Use `oro mission project-go` from the repository root when you need to test one self-contained Go package. Pick a directory under the root module that contains only regular Go files, including tests. Write a small trusted Go command outside the repository that calls the package through its normal API. The command will become `main.go`. Keep expected answers in a separate checks file. Both the package and adapter must build offline using the standard library and the selected package alone.
+
+```bash
+work=$(mktemp -d)
+"$ORO_BIN" mission project-go --base "$(git rev-parse HEAD)" \
+  --package internal/protocol --adapter "$adapter" \
+  --output "$work/fixture" > "$work/source.json"
+jq . "$work/source.json"
+```
+
+Check the reported source commit, file list and adapter SHA-256. The new private Git repository has a single commit containing the pinned root `go.mod`, the selected package and the adapter. Oro ignores working-copy edits. It refuses an existing destination, a destination inside the source repository, or symlinks in the selected package.
+
+Run the usual `oro build` workflow in `"$work/fixture"` with `--base "$(jq -er .base "$work/source.json")"`. For a supplied fix, apply and commit the patch there and pass its new commit as `--candidate`. Limit any generated changes to the implementation files. Inspect the final diff to ensure tests and adapter stayed unchanged.
+
+This experiment verifies the isolated package only. The fixture has a different history from the original repository. Port the reviewed implementation diff to the original base in a clean worktree and run its integration tests before delivery. Never publish a fixture commit as a repository fix.
+
 ## Interpret an outcome
 
 Exit zero means Oro recorded or retrieved the state. Always inspect `.state`. A local decision never opens a PR, pushes a branch or changes a target ref.
