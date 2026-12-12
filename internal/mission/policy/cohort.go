@@ -13,7 +13,7 @@ import (
 const (
 	Sonnet   = "claude-sonnet-5-5"
 	Opus     = "claude-opus-5-5"
-	Registry = "claude-sonnet-5-5+claude-opus-5-5/no-tools/v1"
+	Registry = "claude-sonnet-5-5+claude-opus-5-5/no-tools/v2"
 )
 
 // Pair compares both author/reviewer assignments on one independent issue family.

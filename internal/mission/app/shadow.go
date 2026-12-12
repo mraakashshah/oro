@@ -41,10 +41,11 @@ type ShadowReport struct {
 	Cohort   *policy.Cohort `json:"cohort,omitempty"`
 }
 type shadowRun struct {
-	Family string       `json:"family"`
-	ID     string       `json:"mission"`
-	Route  policy.Route `json:"route"`
-	State  string       `json:"state"`
+	ReviewFinding string       `json:"review_finding,omitempty"`
+	Family        string       `json:"family"`
+	ID            string       `json:"mission"`
+	Route         policy.Route `json:"route"`
+	State         string       `json:"state"`
 }
 
 var familyID = regexp.MustCompile("^[a-z0-9_-]{1,64}$")
@@ -148,7 +149,11 @@ func (l Local) compare(ctx context.Context, p Plan, family string, r *ShadowRepo
 		if err != nil {
 			return pair, err
 		}
-		r.Runs = append(r.Runs, shadowRun{family, s.ID, route, s.State})
+		run := shadowRun{Family: family, ID: s.ID, Route: route, State: s.State}
+		if s.Generated != nil {
+			run.ReviewFinding = s.Generated.ReviewFinding
+		}
+		r.Runs = append(r.Runs, run)
 		if i > 0 && !reflect.DeepEqual(before, s.Before) {
 			return pair, errors.New("baseline drift")
 		}

@@ -35,6 +35,8 @@ oro mission shadow --file "$manifest" --digest "${approved:?review the digest}" 
   jq -e '.cohort' "$report" > "$cohort"
 ```
 
+The v2 registry asks reviewers to classify rejections. Inspect `runs[].review_finding` for `correctness`, `regression`, `scope`, `safety` or `unclear`. A bare rejection records `unspecified`. Other unexpected responses block scoring. A category records the reviewer's judgment and still needs investigation. Previously approved v1 missions retain the binary prompt. Collect a fresh cohort for v2. Do not relabel earlier results.
+
 A pass requires both the behavior checks and independent review. A refutation counts as a failure. Incomplete observations, provider outages and baseline drift block the whole export. Each approved digest runs at most once per checkout and Oro home. Preserve private journals under the project's mission root in `shadow/<first 32 digest characters>/`. After interruption, inspect retained work before preparing a new experiment. These missions cannot be published through the normal publisher.
 
 Review issue independence, environment, model versions and any critical escapes before using `oro build --cohort "$cohort"`. The cohort file is trusted owner input. No automatic promotion occurs. Fewer than 30 paired families retain cold-start preferences. To roll back a preference, propose a new mission without that cohort. These measurements do not certify release or establish a causal model advantage.

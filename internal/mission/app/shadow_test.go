@@ -39,7 +39,8 @@ func TestShadow(t *testing.T) {
 input=$(cat)
 case "$input" in *secret*) exit 2;;esac
 case "$input" in
- *Independently*) role=review;;
+ *Independently*"NO regression"*) role=review;;
+ *Independently*) exit 3;;
  *) role=edit;;
 esac
 case "$role-${10}" in
@@ -47,7 +48,7 @@ case "$role-${10}" in
 	for _, a := range []string{policy.Sonnet, policy.Opus} {
 		verdict := "YES"
 		if a == policy.Sonnet {
-			verdict = "NO"
+			verdict = "NO regression"
 		}
 		for role, v := range map[string]string{"edit": edit, "review": verdict} {
 			script += role + "-" + a + ") cat <<'END'\n" + fixtureModel(a, a+role, v) + "END\n;;\n"
@@ -81,6 +82,9 @@ case "$role-${10}" in
 		t.Fatal("visible in production")
 	}
 	data, _ := json.Marshal(r)
+	if strings.Count(string(data), `"review_finding":"regression"`) != 1 {
+		t.Fatal("missing or misattributed review finding", string(data))
+	}
 	if strings.Contains(string(data), "secret") {
 		t.Fatal("disclosed tests")
 	}
