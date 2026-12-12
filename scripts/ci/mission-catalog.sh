@@ -57,6 +57,7 @@ exercise() (
 		test "$(git -C "$private" rev-parse HEAD)" = "$(jq -er '.candidate_evidence.commit' "$tmp/saved")"
 		test "$(git -C "$private" rev-parse HEAD^)" = "$base"
 		test "$(git -C "$private" diff --name-only HEAD^ HEAD)" = main.go
+		test -z "$(gofmt -l "$private/main.go")"
 		test "$(git rev-parse HEAD)" = "$base"
 		test -z "$(git status --porcelain)"
 		echo 'Live model patch independently tested and reviewed, original checkout unchanged'

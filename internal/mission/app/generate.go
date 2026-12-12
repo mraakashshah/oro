@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"go/format"
 	"path/filepath"
 	"strings"
 
@@ -53,8 +54,12 @@ func (l Local) generate(ctx context.Context, s Snapshot) (Snapshot, error) {
 	if err != nil {
 		return l.halt(ctx, s, "no confirmed author response")
 	}
+	formatted, err := format.Source([]byte(result.Text))
+	if err != nil {
+		return l.halt(ctx, s, "author returned invalid Go source")
+	}
 	dir := filepath.Join(l.Root, s.ID, "candidate")
-	commit, err := candidate.Seal(ctx, l.Repo, s.Plan.Base, dir, result.Text)
+	commit, err := candidate.Seal(ctx, l.Repo, s.Plan.Base, dir, string(formatted))
 	if err != nil {
 		return l.halt(ctx, s, "could not seal a distinct main.go change")
 	}
