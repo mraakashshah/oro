@@ -1,6 +1,7 @@
 package dispatcher //nolint:testpackage // white-box test: needs access to reranker, rerankerErr, rerankerFactory
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -64,8 +65,13 @@ func TestHandleRerankByIDsWithResponseWritesRerankResponse(t *testing.T) {
 		})
 	}()
 
+	// Read the newline too. A JSON decoder may leave the synchronous pipe writer blocked.
+	line, err := bufio.NewReader(client).ReadBytes('\n')
+	if err != nil {
+		t.Fatalf("read rerank response line: %v", err)
+	}
 	var got protocol.Message
-	if err := json.NewDecoder(client).Decode(&got); err != nil {
+	if err := json.Unmarshal(line, &got); err != nil {
 		t.Fatalf("decode rerank response: %v", err)
 	}
 	<-done
