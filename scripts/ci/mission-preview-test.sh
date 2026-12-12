@@ -9,6 +9,7 @@ digest=$("${probe[@]}" --digest)
 for policy in single multiple; do
 	"${probe[@]}" --approve "$digest" --membership "$policy" --out "$tmp/$policy"
 	jq -e --arg policy "$policy" --arg digest "$digest" '
+        (.rollback|length)==2 and all(.rollback[]; .passed and .restored=="visible" and .replay=="used") and
 		.passed and .membership==$policy and .fixture==$digest and
 		([.checks[].width]|unique)==[375,1280] and
 		([.checks[].actor]|unique)==["admin","guest","member"] and

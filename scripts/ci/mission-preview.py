@@ -94,10 +94,38 @@ def capture(browser, service, html, width, case, membership, out):
     )
 
 
+def rehearse_rollback(context, service, script, width, membership, out):
+    snapshot = service.evaluate("rollback()")
+    expected = {"studio": ["admin", "guest"], "other": ["member"], "used": ["fresh"]}
+    if membership == "multiple":
+        expected["studio"].append("member")
+        expected["used"].insert(0, "existing")
+    backup = out / f"{width}-legacy.json"
+    backup.write_text(json.dumps(snapshot, sort_keys=True))
+    restored = context.new_page()
+    restored.evaluate("state => { window.legacy = state }", json.loads(backup.read_text()))
+    restored.evaluate(script)
+    status = restored.evaluate('request({actor:"guest", token:"read"})')
+    replay = restored.evaluate('request({actor:"guest", token:"fresh"})')
+    again = restored.evaluate("rollback()")
+    return dict(
+        width=width,
+        digest=sha(backup.read_bytes()),
+        restored=status,
+        replay=replay,
+        passed=snapshot == expected == again and status == "visible" and replay == "used",
+    )
+
+
 def verify(out, fixture, membership, files):
     checks = []
     report = dict(
-        fixture=fixture, membership=membership, harness=sha(Path(__file__).read_bytes()), checks=checks, passed=False
+        fixture=fixture,
+        membership=membership,
+        harness=sha(Path(__file__).read_bytes()),
+        checks=checks,
+        rollback=[],
+        passed=False,
     )
     try:
         with sync_playwright() as pw:
@@ -112,12 +140,14 @@ def verify(out, fixture, membership, files):
                 context = browser.new_context(offline=True, service_workers="block")
                 context.route("**/*", lambda route: route.abort())
                 service = context.new_page()
-                service.evaluate(files["service.js"].decode() + "\nwindow.request = request; void 0")
+                script = files["service.js"].decode() + "\nwindow.request = request; window.rollback = rollback; void 0"
+                service.evaluate(script)
                 for case in scenarios(membership):
                     checks.append(capture(browser, service, files["index.html"], width, case, membership, out))
+                report["rollback"].append(rehearse_rollback(context, service, script, width, membership, out))
                 context.close()
             browser.close()
-        report["passed"] = all(c["passed"] for c in checks)
+        report["passed"] = all(c["passed"] for c in checks + report["rollback"])
     finally:
         (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     return report["passed"]
