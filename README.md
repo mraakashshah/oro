@@ -242,6 +242,8 @@ Workers and continuation flows can queue learning candidates during execution. R
 
 ## Quick Start
 
+For a bounded Go CLI fix, see [Run a local Oro mission](docs/runbooks/verified-missions.md). This experimental workflow operates independently of the swarm.
+
 ### Prerequisites
 
 Runtime requirements for release installs:
