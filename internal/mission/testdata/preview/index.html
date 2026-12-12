@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fieldwork • Invitations</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #152e32; background: #f2f5ed; font: 17px/1.55 system-ui }
+main { max-width: 36rem; margin: 12vh auto; padding: 2rem }
+header { border-top: .3rem solid #14654f; padding-top: 1rem; font-weight: 700 }
+h1 { line-height: 1.1; letter-spacing: -.04em; font-size: clamp(2rem,7vw,3.5rem) }
+button { font: inherit; background: #12503d; color: white; padding: .85rem 1.2rem; border: 0; border-radius: .5rem; cursor: pointer }
+button:focus-visible { outline: 3px solid #744900; outline-offset: 4px }
+[role=status] { font-weight: 600 }
+</style>
+<main>
+  <header>Fieldwork / Studio</header>
+  <h1>Workspace invitation</h1>
+  <p>Join your team in the Studio workspace.</p>
+  <button type="button">Accept invitation</button>
+  <p role="status"></p>
+</main>
+<script>
+const token = location.hash.slice(1);
+const button = document.querySelector("button");
+const messages = {
+  created: "Invitation created", denied: "Access denied", visible: "Workspace available",
+  joined: "Welcome to Studio", conflict: "Leave your current workspace first",
+  used: "Invitation already used", expired: "Invitation expired"
+};
+if (token === "create") button.textContent = "Create invitation";
+if (token === "read") button.textContent = "Open workspace";
+button.onclick = async () => {
+  const response = await fetch("/api", {method: "POST", body: token});
+  const result = await response.text();
+  document.querySelector("[role=status]").textContent =
+    token === "expired" ? messages.expired : messages[result];
+};
+</script>
+</html>
