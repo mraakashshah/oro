@@ -98,20 +98,30 @@ esac
 			t.Fatal("wrong approval binding")
 		}
 		if want == "reviewed_local" {
-			replay, err := op.Recheck(ctx, got.ID)
-			if err != nil || replay.Seq != got.Seq {
-				t.Fatal("valid proof failed", err)
-			}
-			drift := op
-			drift.Executor = &machine{}
-			if _, err := drift.Recheck(ctx, got.ID); err == nil {
-				t.Fatal("changed behavior accepted")
-			}
+			verifyReplay(t, op, got)
 		} else if _, err := op.Recheck(ctx, got.ID); err == nil {
 			t.Fatal("unverified candidate admitted")
 		}
 		if want == "needs_attention" && got.Generated != nil {
 			t.Fatal("sealed unauthorized edits")
 		}
+	}
+}
+
+func verifyReplay(t *testing.T, op app.Local, got app.Snapshot) {
+	t.Helper()
+	ctx := t.Context()
+	replay, err := op.Recheck(ctx, got.ID)
+	if err != nil || replay.Seq != got.Seq+2 {
+		t.Fatal("valid proof failed", err)
+	}
+	drift := op
+	drift.Executor = &machine{}
+	if _, err := drift.Recheck(ctx, got.ID); err == nil {
+		t.Fatal("changed behavior accepted")
+	}
+	stale, err := op.Apply(ctx, got.ID, "status", 0, "")
+	if err != nil || stale.State != "refuted" || stale.After.Commit != got.After.Commit {
+		t.Fatal("stale proof still valid", stale.State, err)
 	}
 }
